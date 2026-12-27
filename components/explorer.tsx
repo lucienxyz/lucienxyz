@@ -7,6 +7,7 @@ import type { Category, Offer } from '@/lib/data'
 import { hasSession, track } from '@/lib/client'
 import { STATES } from '@/supabase/functions/_shared/extract.ts'
 import {
+  matchOffer,
   applyFilters, countActive, EMPTY_FILTERS, parseFilters, serializeFilters, SORTS, type OfferFilters, type SortKey,
 } from '@/supabase/functions/_shared/offers.ts'
 import { OfferCard, OfferTable, SavedProvider } from './offer-card'
@@ -95,13 +96,17 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
   const [shown, setShown] = useState(PAGE)
   const sheet = useRef<HTMLDialogElement>(null)
   const { matches, unconfirmed } = useMemo(() => applyFilters(offers, f), [offers, f])
-  const [showUnconfirmed, setShowUnconfirmed] = useState(false)
+  const [shownMore, setShownMore] = useState(PAGE)
+  const total = matches.length + unconfirmed.length
+  // Most banks never say which states they cover, so explain that case by name.
+  const onlyState = !!f.state && unconfirmed.every((o) => matchOffer(o, { ...f, state: '' }) === 'yes')
   const counts = useMemo(() => {
     const m = new Map<string, number>()
-    for (const o of applyFilters(offers, { ...f, categories: [] }).matches) m.set(o.category_id, (m.get(o.category_id) ?? 0) + 1)
+    const all = applyFilters(offers, { ...f, categories: [] })
+    for (const o of [...all.matches, ...all.unconfirmed]) m.set(o.category_id, (m.get(o.category_id) ?? 0) + 1)
     return m
   }, [offers, f])
-  const set = (p: Partial<OfferFilters>) => { setF((x) => ({ ...x, ...p })); setShown(PAGE); setShowUnconfirmed(false) }
+  const set = (p: Partial<OfferFilters>) => { setF((x) => ({ ...x, ...p })); setShown(PAGE); setShownMore(PAGE) }
   const active = countActive(f)
 
   useEffect(() => {
@@ -156,7 +161,7 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
             </div>
           </div>
           <div className="my-4 flex flex-wrap items-center gap-2">
-            <p role="status" className="mr-auto text-sm font-semibold">{matches.length} {matches.length === 1 ? 'offer' : 'offers'}</p>
+            <p role="status" className="mr-auto text-sm font-semibold">{matches.length} {matches.length === 1 ? 'offer' : 'offers'}{unconfirmed.length > 0 && `, ${unconfirmed.length} to check`}</p>
             {(active > 0 || f.q) && <SaveSearch key={serializeFilters(f)} f={f} />}
             {(active > 0 || f.q) && <button type="button" className="btn btn-quiet btn-sm" onClick={clear}>Clear all</button>}
           </div>
@@ -175,18 +180,21 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
             </div>
           )}
           <h2 className="sr-only">Results</h2>
-          {list.length ? render(list) : (
-            <Empty title="No confirmed matches">
+          {list.length ? render(list) : !total && (
+            <Empty title="No matches">
               <p>Remove a filter, or raise the amount of money or time you can commit.</p>
               <button type="button" className="btn mt-4" onClick={clear}>Clear all filters</button>
             </Empty>
           )}
           {matches.length > shown && <button type="button" className="btn mx-auto mt-6 flex" onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, matches.length - shown)} more</button>}
           {unconfirmed.length > 0 && (
-            <div className="mt-8 border-t border-rule pt-5">
-              <p className="text-sm text-muted">{unconfirmed.length} more might fit, but a detail you filtered on is not confirmed for {unconfirmed.length === 1 ? 'it' : 'them'}.{' '}
-                {!showUnconfirmed && <button type="button" className="link" onClick={() => setShowUnconfirmed(true)}>Show {unconfirmed.length === 1 ? 'it' : 'them'}</button>}</p>
-              {showUnconfirmed && <div className="mt-4">{render(unconfirmed)}</div>}
+            <div className={list.length ? 'mt-8 border-t border-rule pt-6' : ''}>
+              <h2 className="text-lg sm:text-lg">{onlyState ? `Might be open in ${STATES[f.state]}` : 'Might fit'}</h2>
+              <p className="mt-1 mb-4 max-w-prose text-sm text-muted">{onlyState
+                ? 'These banks do not say which states the offer covers. Check with the bank before you apply.'
+                : 'Something you filtered on is not confirmed for these. Check with the bank before you apply.'}</p>
+              {render(unconfirmed.slice(0, shownMore))}
+              {unconfirmed.length > shownMore && <button type="button" className="btn mx-auto mt-6 flex" onClick={() => setShownMore((n) => n + PAGE)}>Show {Math.min(PAGE, unconfirmed.length - shownMore)} more</button>}
             </div>
           )}
         </section>
@@ -199,7 +207,7 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
         <div className="p-4"><Panel f={f} set={set} categories={categories} counts={counts} /></div>
         <div className="sticky bottom-0 flex gap-2 border-t border-rule bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button type="button" className="btn" onClick={clear}>Clear</button>
-          <button type="button" className="btn btn-primary flex-1" onClick={() => sheet.current?.close()}>Show {matches.length} {matches.length === 1 ? 'offer' : 'offers'}</button>
+          <button type="button" className="btn btn-primary flex-1" onClick={() => sheet.current?.close()}>Show {total} {total === 1 ? 'offer' : 'offers'}</button>
         </div>
       </dialog>
     </SavedProvider>

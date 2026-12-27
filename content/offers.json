@@ -142,7 +142,8 @@
    "repeat_months": 12,
    "online_opening": true,
    "expires_on": "2027-01-13",
-   "promo_code": null
+   "promo_code": null,
+   "geo_note": "The offer page does not list states."
   },
   {
    "institution": "wells-fargo",
@@ -169,7 +170,8 @@
    "previous_bonus_note": "Not available if you received a Wells Fargo consumer checking bonus in the past 12 months.",
    "repeat_months": 12,
    "online_opening": true,
-   "expires_on": "2027-01-13"
+   "expires_on": "2027-01-13",
+   "geo_note": "The offer page does not list states."
   },
   {
    "institution": "wells-fargo",
@@ -197,7 +199,8 @@
    "previous_bonus_note": "Not available if you received a Premier Checking bonus in the past 12 months.",
    "repeat_months": 12,
    "online_opening": false,
-   "expires_on": "2027-01-13"
+   "expires_on": "2027-01-13",
+   "geo_note": "The offer page does not list states."
   },
   {
    "institution": "bank-of-america",
@@ -237,7 +240,8 @@
    "new_customer_only": true,
    "eligibility_note": "For people who have not owned or co-owned a Bank of America personal checking account in the last 12 months. You must enroll in the offer through its page or an associate. SafeBalance for Family Banking is excluded.",
    "online_opening": true,
-   "expires_on": "2027-01-31"
+   "expires_on": "2027-01-31",
+   "geo_note": "The offer page does not list states."
   },
   {
    "institution": "us-bank",
@@ -281,9 +285,42 @@
    "previous_bonus_note": "Not available if you received a U.S. Bank consumer checking bonus in the past 12 months.",
    "repeat_months": 12,
    "online_opening": true,
-   "geo_note": "May not be available outside the area U.S. Bank serves.",
+   "geo_note": "States with a U.S. Bank branch at the end of 2025. The offer page only says it may not be available outside the area the bank serves.",
    "expires_on": "2027-06-01",
-   "verification_note": "Another U.S. Bank page has shown December 30, 2026 for this offer. The date here is from the offer page itself."
+   "verification_note": "Another U.S. Bank page has shown December 30, 2026 for this offer. The date here is from the offer page itself.",
+   "nationwide": false,
+   "states": [
+    "AR",
+    "AZ",
+    "CA",
+    "CO",
+    "FL",
+    "IA",
+    "ID",
+    "IL",
+    "IN",
+    "KS",
+    "KY",
+    "MN",
+    "MO",
+    "MT",
+    "NC",
+    "ND",
+    "NE",
+    "NM",
+    "NV",
+    "OH",
+    "OR",
+    "SD",
+    "TN",
+    "UT",
+    "WA",
+    "WI",
+    "WY"
+   ],
+   "field_status": {
+    "nationwide": "reported"
+   }
   },
   {
    "institution": "td-bank",
@@ -313,7 +350,8 @@
    "eligibility_note": "Not for existing personal checking customers or anyone who closed one in the past 12 months.",
    "previous_bonus_note": "Not available if you ever received a TD personal checking bonus.",
    "online_opening": true,
-   "expires_on": "2027-01-30"
+   "expires_on": "2027-01-30",
+   "geo_note": "TD says it serves customers from Maine to Florida. The offer page does not list states."
   },
   {
    "institution": "td-bank",
@@ -343,7 +381,8 @@
    "eligibility_note": "Not for existing personal checking customers or anyone who closed one in the past 12 months.",
    "previous_bonus_note": "Not available if you ever received a TD personal checking bonus.",
    "online_opening": true,
-   "expires_on": "2027-01-30"
+   "expires_on": "2027-01-30",
+   "geo_note": "TD says it serves customers from Maine to Florida. The offer page does not list states."
   },
   {
    "institution": "td-bank",
@@ -369,7 +408,8 @@
    "eligibility_note": "Not for existing personal savings or money market customers or anyone who closed one in the past 12 months.",
    "previous_bonus_note": "Not available if you ever received a TD personal savings or money market bonus.",
    "online_opening": true,
-   "expires_on": "2027-01-30"
+   "expires_on": "2027-01-30",
+   "geo_note": "TD says it serves customers from Maine to Florida. The offer page does not list states."
   },
   {
    "institution": "pnc-bank",
@@ -463,7 +503,7 @@
    "slug": "amex-rewards-checking-300",
    "category_id": "personal-checking",
    "name": "Rewards Checking $300 welcome bonus",
-   "summary": "Open your first American Express Rewards Checking account and receive $7,500 in qualifying direct deposits within 90 days.",
+   "summary": "For existing American Express card, savings or CD customers. Open a first Rewards Checking account and receive $7,500 in qualifying direct deposits within 90 days.",
    "status": "active",
    "bonus_amount": 300,
    "official_url": "https://www.americanexpress.com/en-us/banking/checking-account/",
@@ -477,12 +517,14 @@
    "qualification_days": 90,
    "monthly_fee": 0,
    "min_opening_deposit": 0,
-   "new_customer_only": true,
-   "eligibility_note": "Not for current or previous Rewards Checking customers.",
+   "new_customer_only": false,
+   "eligibility_note": "Applications are only open to people with a U.S. consumer American Express card, including additional card members, or an existing American Express High Yield Savings account or CD. Not for current or previous Rewards Checking customers.",
    "previous_bonus_note": "One welcome bonus per customer, ever.",
    "online_opening": true,
    "expires_on": "2027-02-01",
-   "early_closure_note": "The account must stay open and in good standing until the bonus is paid."
+   "early_closure_note": "The account must stay open and in good standing until the bonus is paid.",
+   "nationwide": true,
+   "geo_note": "Needs a home address in the US, a US territory or a military address."
   },
   {
    "institution": "capital-one",
@@ -508,7 +550,9 @@
    "online_opening": true,
    "starts_on": "2025-12-10",
    "monthly_fee": 0,
-   "fee_waiver": null
+   "fee_waiver": null,
+   "nationwide": true,
+   "geo_note": "Needs a physical address in one of the 50 states or Washington, D.C., or a military address."
   },
   {
    "institution": "capital-one",
@@ -538,7 +582,9 @@
    "field_status": {
     "direct_deposit_required": "reported"
    },
-   "verification_note": "The page is live, but its direct deposit definition still mentions a January 1, 2025 date. Confirm with Capital One before relying on it."
+   "verification_note": "The page is live, but its direct deposit definition still mentions a January 1, 2025 date. Confirm with Capital One before relying on it.",
+   "nationwide": true,
+   "geo_note": "Needs a physical address in one of the 50 states or Washington, D.C., or a military address."
   },
   {
    "institution": "sofi",
@@ -579,9 +625,12 @@
    "starts_on": "2026-05-15",
    "expires_on": "2026-12-31",
    "field_status": {
-    "expires_on": "reported"
+    "expires_on": "reported",
+    "nationwide": "reported"
    },
-   "verification_note": "The official page gives two dates: the first direct deposit is due by December 31, 2026, but the promotion is described as running to December 31, 2027. The earlier date is shown."
+   "verification_note": "The official page gives two dates: the first direct deposit is due by December 31, 2026, but the promotion is described as running to December 31, 2027. The earlier date is shown.",
+   "nationwide": true,
+   "geo_note": "SoFi's help center asks for a physical address in the 50 states, Washington, D.C. or a US military state."
   },
   {
    "institution": "provident-credit-union",

@@ -60,7 +60,9 @@ First production check, 2026-12-27: 17 of 19 offer pages still supported the lis
 
 Three offers end on 2026-12-31: SoFi, PNC Business Checking and Provident. The daily job marks ended offers as expired.
 
-Most pages do not say which states are covered, whether there is a hard credit check, or whether ChexSystems is used. Those fields show "Unknown".
+State coverage: 4 offers are nationwide and 2 list states. The other 13 offer pages do not name states, so a state filter shows those in a separate "Might be open in" section. Most pages also do not mention hard credit checks or ChexSystems; those fields show "Unknown".
+
+Correction, 2026-12-27: American Express Rewards Checking was first listed without saying it is only open to existing American Express card, savings or CD customers. Fixed the same day.
 
 ## Checks
 
