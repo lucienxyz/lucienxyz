@@ -1,0 +1,12 @@
+import { defineConfig, devices } from '@playwright/test'
+
+export default defineConfig({
+  testDir: 'tests/e2e', timeout: 45_000, expect: { timeout: 10_000 }, retries: process.env.CI ? 1 : 0, workers: process.env.CI ? 2 : 4,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: { baseURL: 'http://localhost:3000', screenshot: 'only-on-failure' },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(public|quality)\.spec/ },
+  ],
+  webServer: { command: 'npm run start', url: 'http://localhost:3000', reuseExistingServer: !process.env.CI, timeout: 60_000 },
+})

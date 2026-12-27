@@ -14,7 +14,7 @@ export default async function Page({ params }: PageProps<'/admin/offers/[id]'>) 
   const { data: offer } = await db.from('offers').select('*').eq('id', id).maybeSingle()
   if (!offer) notFound()
   const [opts, changes, checks, sources] = await Promise.all([options(),
-    db.from('offer_changes').select('*').eq('offer_id', id).order('created_at', { ascending: false }).limit(50).then(must),
+    db.from('offer_changes').select('id,field,old_value,new_value,source,created_at').eq('offer_id', id).order('created_at', { ascending: false }).limit(50).then(must),
     db.from('verification_checks').select('id,outcome,http_status,checked_at,findings').eq('offer_id', id).order('checked_at', { ascending: false }).limit(25).then(must),
     db.from('offer_sources').select('id,url,kind,active,last_outcome,last_checked_at,next_check_at').eq('offer_id', id).order('created_at').then(must)])
   return (

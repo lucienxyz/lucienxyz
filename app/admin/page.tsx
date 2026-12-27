@@ -4,12 +4,13 @@ import { when } from '@/lib/admin'
 import { must } from '@/lib/data'
 import { addDays, shortDate, today } from '@/lib/format'
 import { supabaseServer } from '@/lib/supabase/server'
+import { allRows } from '@/supabase/functions/_shared/pages.ts'
 
 export default async function Page() {
   const db = await supabaseServer()
   const now = today()
   const [offers, runs, stale, broken] = await Promise.all([
-    db.from('offers').select('status,expires_on,verification').limit(5000).then(must),
+    allRows((a, b) => db.from('offers').select('status,expires_on,verification').order('id').range(a, b)),
     db.from('job_runs').select('id,job,status,started_at,error').order('started_at', { ascending: false }).limit(60).then(must),
     db.from('offers').select('id,name,last_verified_at').eq('status', 'active').lt('last_verified_at', addDays(now, -14)).order('last_verified_at').limit(10).then(must),
     db.from('offers').select('id,name,official_url').eq('status', 'active').eq('link_ok', false).limit(10).then(must),

@@ -139,7 +139,9 @@ export function findCandidates(html: string, pageUrl: string): Candidate[] {
   const base = new URL(pageUrl)
   for (const m of html.matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,1500}?)<\/a>/gi)) {
     const title = htmlToText(m[2]).replace(/\s+/g, ' ').trim()
-    const near = htmlToText(html.slice(Math.max(0, m.index - 600), m.index)).split('\n').slice(-3).join(' ')
+    // Text above the link describes it only as far back as the previous link.
+    const above = html.slice(Math.max(0, m.index - 600), m.index)
+    const near = htmlToText(above.slice(above.toLowerCase().lastIndexOf('</a>') + 1).replace(/^\/a>/i, '')).split('\n').slice(-3).join(' ')
     const blob = `${near} ${title}`
     if (!/(bonus|reward|cash|earn|get \$)/i.test(blob) || !/(check|saving|account|card|invest|member|open|deposit)/i.test(blob)) continue
     const facts = extractFacts(blob)

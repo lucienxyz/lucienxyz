@@ -7,7 +7,7 @@ import { PAGE, pageOf, when } from '@/lib/admin'
 import { supabaseServer } from '@/lib/supabase/server'
 
 const KIND = { new_offer: 'New promotion', changed: 'Terms changed', expired: 'May have ended', broken_link: 'Broken link', blocked: 'Check by hand' }
-interface Payload { url?: string; amount?: number; found_on?: string; http_status?: number; problems?: string[]; changes?: { field?: string; from?: unknown; to?: unknown }[] | string[]; redirected_to?: string | null }
+interface Payload { url?: string; amount?: number; found_on?: string; http_status?: number; problems?: string[]; changes?: { field?: string; before?: unknown; after?: unknown }[] | string[]; redirected_to?: string | null }
 export default async function Page({ searchParams }: PageProps<'/admin/queue'>) {
   const sp = await searchParams, page = pageOf(sp.page), done = sp.view === 'done'
   const db = await supabaseServer()
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/queue'>) 
             {p.url && <p className="mt-1 text-sm"><a href={p.url} target="_blank" rel="noopener noreferrer" className="break-all underline">{p.url}</a></p>}
             <ul className="mt-3 list-disc pl-5 text-sm">
               {p.amount && <li>Amount found: ${p.amount.toLocaleString('en-US')}</li>}{p.http_status && <li>The site answered with code {p.http_status}</li>}{p.redirected_to && <li>Now leads to {p.redirected_to}</li>}
-              {p.problems?.map((x) => <li key={x}>{x}</li>)}{p.changes?.map((c, i) => <li key={i}>{typeof c === 'string' ? c : `${c.field}: ${JSON.stringify(c.from)} → ${JSON.stringify(c.to)}`}</li>)}
+              {p.problems?.map((x) => <li key={x}>{x}</li>)}{p.changes?.map((c, i) => <li key={i}>{typeof c === 'string' ? c : `${c.field}: ${JSON.stringify(c.before)} → ${JSON.stringify(c.after)}`}</li>)}
             </ul>
             {!done && <div className="mt-4 flex flex-wrap gap-2">
               {r.kind === 'new_offer' ? <Link href={`/admin/offers/new?queue=${r.id}`} className="btn btn-sm btn-primary">Create draft</Link> : r.offer_id && <>

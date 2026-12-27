@@ -1,16 +1,19 @@
 // Scheduled jobs: verify, discover, notify, email. Called by pg_cron with a vault-held secret.
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.121.0'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
   checkStored, diffFacts, extractFacts, findCandidates, htmlToText, isPublicHttps, robotsAllows, type PageFacts,
 } from '../_shared/extract.ts'
 import { buildNotifications, renderDigest, type UserContext } from '../_shared/notify.ts'
 import type { OfferCore } from '../_shared/offers.ts'
+import { allRows } from '../_shared/pages.ts'
 
 const SITE = (Deno.env.get('SITE_URL') ?? 'http://localhost:3000').replace(/\/$/, '')
 const AGENT = 'ChurnLedgerBot'
 const UA = `Mozilla/5.0 (compatible; ${AGENT}/1.0; +${SITE}/methodology)`
 const MAX_BYTES = 1_500_000
-const HOST_DELAY_MS = 2_000
+// Local tests only: serve every host from one fixture server. Never set this in production.
+const FIXTURES = Deno.env.get('CRAWL_FIXTURES_URL')
+const HOST_DELAY_MS = FIXTURES ? 10 : 2_000
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 })
@@ -30,7 +33,8 @@ async function politeFetch(url: string, headers: Record<string, string> = {}): P
   let next = url
   for (let hop = 0; hop < 6; hop++) {
     if (!isPublicHttps(next)) throw new Error('refused non-public URL')
-    const res = await fetch(next, {
+    const u = new URL(next)
+    const res = await fetch(FIXTURES ? `${FIXTURES}/${u.host}${u.pathname}${u.search}` : next, {
       redirect: 'manual', signal: AbortSignal.timeout(15_000),
       headers: { 'user-agent': UA, accept: 'text/html,application/xhtml+xml,application/xml;q=0.9', 'accept-language': 'en-US', ...headers },
     })
@@ -214,7 +218,7 @@ async function verify(runId: number, stats: Stats) {
 
 async function discover(runId: number, stats: Stats) {
   const crawler = new Crawler()
-  const known = new Set((must(await db.from('offers').select('official_url')) as { official_url: string }[])
+  const known = new Set((await allRows((a, b) => db.from('offers').select('official_url').order('id').range(a, b)) as { official_url: string }[])
     .map((o) => { const u = new URL(o.official_url); return u.origin + u.pathname }))
   await forEachHost(await dueSources(['discovery', 'feed'], 20), stats, async (s) => {
     bump(stats, 'checked')
@@ -248,7 +252,7 @@ type OfferJoin = OfferCore & { institutions: { name: string }; categories: { is_
 
 async function notify(_run: number, stats: Stats) {
   const today = new Date().toISOString().slice(0, 10)
-  const rows = must(await db.from('offers').select('*, institutions(name), categories(is_business)').eq('status', 'active')) as unknown as OfferJoin[]
+  const rows = await allRows((a, b) => db.from('offers').select('*, institutions(name), categories(is_business)').eq('status', 'active').order('id').range(a, b)) as unknown as OfferJoin[]
   const offers: OfferCore[] = rows.map((o) => ({ ...o, institution_name: o.institutions.name, is_business: o.categories.is_business }))
   const since = Date.now() - 48 * 3_600_000
   const fresh = offers.filter((o) => o.published_at && Date.parse(o.published_at) > since)
@@ -258,9 +262,9 @@ async function notify(_run: number, stats: Stats) {
     const ids = prefs.map((p) => p.user_id)
     const [profiles, saved, filters, tracked] = await Promise.all([
       db.from('profiles').select('id,state,suspended').in('id', ids).then(must),
-      db.from('saved_offers').select('user_id,offer_id').in('user_id', ids).limit(20_000).then(must),
-      db.from('saved_filters').select('*').in('user_id', ids).limit(5_000).then(must),
-      db.from('tracked_offers').select('id,user_id,title,status,deadline_on,expected_payout_on,next_eligible_on').in('user_id', ids).limit(20_000).then(must),
+      allRows((a, b) => db.from('saved_offers').select('user_id,offer_id').in('user_id', ids).order('user_id').order('offer_id').range(a, b)),
+      allRows((a, b) => db.from('saved_filters').select('*').in('user_id', ids).order('id').range(a, b)),
+      allRows((a, b) => db.from('tracked_offers').select('id,user_id,title,status,deadline_on,expected_payout_on,next_eligible_on').in('user_id', ids).order('id').range(a, b)),
     ])
     const out: Record<string, unknown>[] = []
     for (const p of prefs) {
@@ -310,7 +314,9 @@ function mailer(): ((m: Mail) => Promise<Response>) | null {
 async function email(_run: number, stats: Stats) {
   const send = mailer()
   const rows = must(await db.from('notifications').select('id,user_id,title,body,path,email_attempts')
-    .eq('email_status', 'queued').order('id').limit(400))
+    .eq('email_status', 'queued')
+    // Reminders lose their point after a few days, for example when no provider was set up at first.
+    .gte('created_at', new Date(Date.now() - 3 * 86_400_000).toISOString()).order('id').limit(400))
   if (!rows.length) return
   if (!send) { bump(stats, 'waiting_for_provider', rows.length); return }
   const byUser = Map.groupBy(rows, (r) => r.user_id)

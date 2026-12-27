@@ -7,6 +7,7 @@ import { must } from '@/lib/data'
 import { daysUntil, money, shortDate, today } from '@/lib/format'
 import { monthly, PENDING, STATUSES, summarize, sumOf, yearly } from '@/lib/ledger'
 import { supabaseServer } from '@/lib/supabase/server'
+import { allRows } from '@/supabase/functions/_shared/pages.ts'
 import { removeFilter, removeSaved } from './actions'
 
 const monthName = (key: string, long = false) => new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', { month: long ? 'long' : 'short', ...(long ? { year: 'numeric' } : {}), timeZone: 'UTC' })
@@ -14,9 +15,9 @@ const monthName = (key: string, long = false) => new Date(`${key}-01T00:00:00Z`)
 export default async function Page() {
   const db = await supabaseServer()
   const [tracked, entries, requirements, saved, filters] = await Promise.all([
-    db.from('tracked_offers').select('*').order('updated_at', { ascending: false }).then(must),
-    db.from('tracked_entries').select('tracked_id,kind,amount,occurred_on').limit(10_000).then(must),
-    db.from('tracked_requirements').select('tracked_id,completed_on').then(must),
+    allRows((a, b) => db.from('tracked_offers').select('*').order('updated_at', { ascending: false }).order('id').range(a, b)),
+    allRows((a, b) => db.from('tracked_entries').select('tracked_id,kind,amount,occurred_on').order('id').range(a, b)),
+    allRows((a, b) => db.from('tracked_requirements').select('tracked_id,completed_on').order('id').range(a, b)),
     db.from('saved_offers').select('offer_id,offers(slug,name,expires_on,bonus_amount,status)').order('created_at', { ascending: false }).then(must),
     db.from('saved_filters').select('*').order('created_at', { ascending: false }).then(must),
   ])

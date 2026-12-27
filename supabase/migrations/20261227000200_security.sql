@@ -141,9 +141,10 @@ grant execute on function private.is_admin(), private.is_staff(), private.can_po
 grant usage on all sequences in schema public to authenticated, service_role;
 
 -- Public catalogue: readable by everyone, writable by admins
-grant select on public.institutions, public.categories, public.offers, public.offer_changes, public.articles,
+grant select on public.institutions, public.categories, public.offers, public.articles,
   public.affiliate_links, public.sponsored_placements to anon, authenticated;
--- experiences.user_id is deliberately not exposed
+-- offer_changes.actor and experiences.user_id are deliberately not exposed
+grant select (id, offer_id, field, old_value, new_value, source, created_at) on public.offer_changes to anon, authenticated;
 grant select (id, offer_id, author_name, outcome, days_to_payout, deposit_source, body, status, helpful_count, created_at)
   on public.experiences to anon, authenticated;
 grant insert, update, delete on public.institutions, public.categories, public.offers, public.articles,

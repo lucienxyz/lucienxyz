@@ -23,3 +23,5 @@ insert into public.offers (id, slug, institution_id, category_id, name, summary,
     null, null, null, null, null, null, null, null, null, null, null, '{}', null, null, 'unknown', 'unknown', null, null, null, 'https://bank.example.com/draft', 'unverified', null);
 insert into public.offer_sources (offer_id, institution_id, url, kind) values
   ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000001', 'https://bank.example.com/checking', 'official');
+-- Lets the database call the local edge function, as pg_cron does in production.
+select vault.create_secret('http://kong:8000/functions/v1', 'functions_url');
