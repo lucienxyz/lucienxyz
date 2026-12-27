@@ -41,7 +41,7 @@ const iso = (y: number, m: number, d: number) => {
 
 export function findDates(text: string): string[] {
   const out = new Set<string>()
-  for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)\b/gi)) {
+  for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*|\s+)(20\d\d)\b/gi)) {
     const d = iso(+m[3], MONTHS.indexOf(m[1].toLowerCase()) + 1, +m[2])
     if (d) out.add(d)
   }

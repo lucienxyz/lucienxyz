@@ -10,6 +10,7 @@ describe('reading a promotion page', () => {
   it('drops scripts, styles and footnote marks', () => { expect(text).not.toMatch(/9,999|\.x/); expect(text).toContain('Earn a $300 bonus') })
   it('sorts amounts by what they mean', () => expect(facts).toMatchObject({ bonuses: [300], deposits: [1000], fees: [15] }))
   it('finds dates, codes and states', () => expect(facts).toMatchObject({ dates: ['2027-01-27'], promoCodes: ['SAVE300'], states: ['OH', 'TX'], ended: false }))
+  it('reads a date with stray space before the comma', () => expect(findDates('Offer expires December 31 , 2026.')).toEqual(['2026-12-31']))
   it('reads several date formats and rejects impossible ones', () => expect(findDates('Jan. 5, 2027, 2/29/2027, 03/01/27 and March 3rd, 2027')).toEqual(['2027-01-05', '2027-03-01', '2027-03-03']))
   it('supports matching terms', () => expect(checkStored({ bonus_amount: 300, bonus_type: 'cash', expires_on: '2027-01-27' }, facts, text)).toEqual({ supported: true, problems: [] }))
   it('flags a changed amount or date', () => {

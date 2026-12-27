@@ -160,8 +160,8 @@ async function verifyOne(s: Source, crawler: Crawler, runId: number, stats: Stat
   const text = htmlToText(page.body)
   const facts = extractFacts(text)
   const patch = { etag: page.etag, last_modified: page.modified, facts }
-  if (text.length < 400) {
-    // Rendered by script; nothing trustworthy to compare.
+  if (text.length < 400 || page.body.startsWith('%PDF')) {
+    // Rendered by script, or a PDF; nothing trustworthy to compare.
     bump(stats, 'unreadable')
     return record(s, runId, 'unreadable', page.status, { length: text.length })
   }

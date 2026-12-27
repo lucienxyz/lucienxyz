@@ -54,7 +54,8 @@ test('edits reach the public page and are logged', async ({ page }) => {
   await signIn(page, admin, `/admin/offers/${OFFER}`)
   await page.getByLabel('Promo code').fill(`E2E${tag % 10000}`)
   await page.getByRole('button', { name: 'Save offer' }).click()
-  await expect(page.getByRole('cell', { name: 'promo code' }).first()).toBeVisible()
+  // Earlier runs leave history behind, so wait for this value.
+  await expect(page.getByRole('cell', { name: `E2E${tag % 10000}` }).first()).toBeVisible()
   await page.goto('/offers/example-checking-300')
   await expect(page.getByText(`E2E${tag % 10000}`).first()).toBeVisible()
   await page.goto('/admin/audit')
