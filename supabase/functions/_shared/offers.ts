@@ -181,13 +181,20 @@ export function effortScore(o: OfferCore): number {
   score += Math.min(12, commitmentDays(o) / 20)
   return Math.round(Math.min(100, score))
 }
-export const effortLabel = (score: number) => score < 28 ? 'Easy' : score < 50 ? 'Moderate' : 'Demanding'
+/** False when nothing about the requirements is known, so no effort rating can be given. */
+export const effortKnown = (o: OfferCore) => o.direct_deposit_required !== null
+  && (o.direct_deposit_required || requiredFunds(o) !== null || o.spend_amount !== null || o.required_transactions !== null)
+export const effortLabel = (o: OfferCore) => {
+  if (!effortKnown(o)) return null
+  const score = effortScore(o)
+  return score < 28 ? 'Easy' : score < 50 ? 'Moderate' : 'Demanding'
+}
 
 export function sortOffers<T extends OfferCore>(offers: T[], sort: SortKey): T[] {
   const by: Record<SortKey, (o: T) => number> = {
     bonus: (o) => -(cashValue(o) ?? -1),
     net: (o) => -(estimateNet(o)?.net ?? -1e9),
-    effort: effortScore,
+    effort: (o) => (effortKnown(o) ? effortScore(o) : 101),
     newest: (o) => -Date.parse(o.published_at ?? '1970-01-01'),
     expiring: (o) => (o.expires_on ? Date.parse(o.expires_on) : 8.64e15),
   }

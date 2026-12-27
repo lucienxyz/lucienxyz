@@ -97,6 +97,8 @@ test('manages guides, institutions and paid links', async ({ page }) => {
   await page.getByRole('button', { name: 'Turn off' }).click()
   await expect(page.getByRole('button', { name: 'Turn off' })).toHaveCount(0)
   expect(await go()).toBe('https://bank.example.com/checking')
+  await page.goto('/offers/example-checking-300')
+  await expect(page.getByText('We may earn a commission')).toHaveCount(0)
 })
 
 test('changes roles and runs jobs', async ({ page }) => {

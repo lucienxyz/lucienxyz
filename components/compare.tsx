@@ -5,7 +5,7 @@ import type { Offer } from '@/lib/data'
 import type { Fact } from '@/lib/facts'
 import { compareStore } from '@/lib/client'
 import { bonusText, money, shortDate } from '@/lib/format'
-import { effortLabel, effortScore, estimateNet } from '@/supabase/functions/_shared/offers.ts'
+import { effortLabel, estimateNet } from '@/supabase/functions/_shared/offers.ts'
 import { Empty, StatusIcon } from './ui'
 
 const ROWS = ['direct_deposit_required', 'min_opening_deposit', 'required_balance', 'required_transactions', 'qualification_days', 'payout_days', 'monthly_fee', 'fee_waiver', 'early_closure_fee', 'nationwide', 'new_customer_only', 'inquiry', 'chexsystems', 'online_opening', 'promo_code']
@@ -27,7 +27,7 @@ export function Compare({ items }: { items: { offer: Offer; facts: Fact[] }[] })
           <tbody>
             <tr><th scope="row" className="sticky left-0 bg-card">Bonus</th>{chosen.map(({ offer: o }) => <td key={o.id} className="figure text-xl font-bold text-brand">{bonusText(o)}</td>)}</tr>
             <tr><th scope="row" className="sticky left-0 bg-card">Estimated net</th>{chosen.map(({ offer: o }) => { const n = estimateNet(o); return <td key={o.id} className="font-semibold">{n ? money(n.net) : 'n/a'}{n && n.net === best && chosen.length > 1 && <span className="tag tag-ok ml-2">Highest</span>}</td> })}</tr>
-            <tr><th scope="row" className="sticky left-0 bg-card">Effort</th>{chosen.map(({ offer: o }) => <td key={o.id}>{effortLabel(effortScore(o))}</td>)}</tr>
+            <tr><th scope="row" className="sticky left-0 bg-card">Effort</th>{chosen.map(({ offer: o }) => <td key={o.id}>{effortLabel(o) ?? 'Not confirmed'}</td>)}</tr>
             {ROWS.map((key) => {
               const cells = chosen.map((c) => c.facts.find((f) => f.key === key))
               return <tr key={key}><th scope="row" className="sticky left-0 bg-card">{cells[0]?.label}</th>{cells.map((f, i) => <td key={chosen[i].offer.id}>{f && <span className={`flex items-start gap-1.5 ${f.status === 'unknown' ? 'text-muted' : ''}`}><span className="mt-0.5"><StatusIcon status={f.status} /></span>{f.value}</span>}</td>)}</tr>
