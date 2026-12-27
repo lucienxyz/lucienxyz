@@ -42,12 +42,12 @@ export default async function Home() {
     <SavedProvider>
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'ChurnLedger', url: SITE_URL, potentialAction: { '@type': 'SearchAction', target: `${SITE_URL}/offers?q={search_term_string}`, 'query-input': 'required name=search_term_string' } }} />
       <section className="border-b border-rule">
-        <div className="wrap grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[1.15fr_1fr]">
+        <div className="wrap grid grid-cols-[minmax(0,1fr)] items-center gap-10 py-10 sm:py-16 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div>
             <h1 className="text-4xl sm:text-5xl">Bank bonuses, worked out to the last dollar</h1>
             <p className="mt-4 max-w-xl text-lg text-muted">Find bonuses. Track requirements. Maximize rewards. Every offer lists its source, when it was last checked and what it is worth after fees.</p>
             <form action="/offers" className="mt-7 flex max-w-lg gap-2">
-              <label className="flex-1"><span className="sr-only">Search by bank or offer</span><input name="q" type="search" className="field min-h-12" placeholder="Search by bank or offer" /></label>
+              <label className="min-w-0 flex-1"><span className="sr-only">Search by bank or offer</span><input name="q" type="search" className="field min-h-12" placeholder="Search by bank or offer" /></label>
               <button className="btn btn-primary min-h-12">Search</button>
             </form>
             <ul className="mt-4 flex flex-wrap gap-2 text-sm">

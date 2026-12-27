@@ -6,9 +6,9 @@ test.afterAll(async () => { for (const id of made) await service.auth.admin.dele
 const user = async (): Promise<Member> => { const m = await member(); made.push(m.id); return m }
 
 test('signs up, confirms by email, resets the password and deletes the account', async ({ page }) => {
-  const email = `test-${crypto.randomUUID()}@example.com`
+  const email = `test-${crypto.randomUUID()}@example.com`, name = `New ${Date.now()}`
   await page.goto('/signup')
-  await page.getByLabel('Display name').fill('New Member')
+  await page.getByLabel('Display name').fill(name)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('first-pass-123')
   await page.getByRole('button', { name: 'Create account' }).click()
@@ -16,7 +16,7 @@ test('signs up, confirms by email, resets the password and deletes the account',
   await page.goto(await latestLink(email))
   await expect(page).toHaveURL(/\/dashboard$/)
   await page.goto('/settings')
-  await expect(page.getByLabel('Display name')).toHaveValue('New Member')
+  await expect(page.getByLabel('Display name')).toHaveValue(name)
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page.goto('/dashboard')
   await expect(page).toHaveURL(/\/login/)
@@ -38,7 +38,7 @@ test('signs up, confirms by email, resets the password and deletes the account',
   await page.getByLabel('Type delete to confirm').fill('delete')
   await page.getByRole('button', { name: 'Delete my account' }).click()
   await expect(page).not.toHaveURL(/settings/)
-  expect((await service.from('profiles').select('id').eq('display_name', 'New Member')).data).toEqual([])
+  expect((await service.from('profiles').select('id').eq('display_name', name)).data).toEqual([])
 })
 
 test('tracks an offer from start to payout', async ({ page }) => {
@@ -53,7 +53,7 @@ test('tracks an offer from start to payout', async ({ page }) => {
   await step.check()
   await expect(page.getByText(/^Done /)).toBeVisible()
   const log = async (type: string, amount: string) => {
-    await page.getByLabel('Type', { exact: true }).selectOption({ label: type })
+    await page.locator('select[name=kind]').selectOption({ label: type })
     await page.getByLabel('Amount ($)').fill(amount)
     await page.getByRole('button', { name: 'Add entry' }).click()
     await expect(page.getByLabel('Amount ($)')).toHaveValue('')

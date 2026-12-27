@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Bookmark, BookmarkCheck, Scale } from 'lucide-react'
 import { compareStore, hasSession } from '@/lib/client'
 import { availability, directDeposit } from '@/lib/facts'
@@ -15,25 +15,26 @@ const Saved = createContext<{ ids: Set<string>; toggle: (id: string) => void }>(
 export function SavedProvider({ children }: { children: ReactNode }) {
   const [ids, setIds] = useState<Set<string>>(new Set())
   const router = useRouter()
-  useEffect(() => {
-    if (!hasSession()) return
-    let live = true
-    import('@/lib/supabase/browser').then(async ({ supabaseBrowser }) => {
-      const { data } = await supabaseBrowser().from('saved_offers').select('offer_id')
-      if (live && data) setIds(new Set(data.map((r) => r.offer_id)))
-    })
-    return () => { live = false }
-  }, [])
+  // The current set lives in a ref so quick clicks see each other; toggles wait for the first load so it cannot undo them.
+  const current = useRef<Set<string>>(new Set())
+  const loaded = useRef<Promise<void> | null>(null)
+  const load = useCallback(() => loaded.current ??= (async () => {
+    const { supabaseBrowser } = await import('@/lib/supabase/browser')
+    const { data } = await supabaseBrowser().from('saved_offers').select('offer_id')
+    current.current = new Set(data?.map((r) => r.offer_id)); setIds(current.current)
+  })(), [])
+  useEffect(() => { if (hasSession()) void load() }, [load])
   const toggle = useCallback(async (id: string) => {
     if (!hasSession()) { router.push(`/login?next=${encodeURIComponent(location.pathname + location.search)}`); return }
     const { supabaseBrowser } = await import('@/lib/supabase/browser')
-    const db = supabaseBrowser()
-    const had = ids.has(id)
-    const flip = (on: boolean) => setIds((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
+    await load()
+    const had = current.current.has(id)
+    const flip = (on: boolean) => { const n = new Set(current.current); if (on) n.add(id); else n.delete(id); current.current = n; setIds(n) }
     flip(!had)
+    const db = supabaseBrowser()
     const { error } = had ? await db.from('saved_offers').delete().eq('offer_id', id) : await db.from('saved_offers').insert({ offer_id: id })
     if (error) flip(had)
-  }, [ids, router])
+  }, [load, router])
   return <Saved value={useMemo(() => ({ ids, toggle }), [ids, toggle])}>{children}</Saved>
 }
 

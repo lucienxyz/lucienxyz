@@ -9,11 +9,13 @@ test('searches, filters, sorts and clears', async ({ page, isMobile }) => {
   await expect(page.getByRole('article')).toHaveCount(1)
   await expect(page).toHaveURL(/q=sample/)
   await page.getByRole('searchbox').fill('')
-  if (isMobile) await page.getByRole('button', { name: /filter/i }).first().click()
-  await page.getByLabel('State', { exact: false }).first().selectOption('CA')
+  if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click()
+  await page.getByLabel('State').filter({ visible: true }).first().selectOption('CA')
   await expect(page).toHaveURL(/state=CA/)
-  if (isMobile) await page.keyboard.press('Escape')
+  if (isMobile) await page.getByRole('button', { name: /^show \d+/i }).click()
   await expect(page.getByRole('link', { name: 'New member checking bonus' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Savings starter bonus' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show it' }).click()
   await expect(page.getByRole('link', { name: 'Savings starter bonus' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('link', { name: 'New member checking bonus' })).toHaveCount(0)
@@ -43,7 +45,10 @@ test('outbound link goes to the official page only', async ({ request }) => {
   const r = await request.get('/go/example-checking-300', { maxRedirects: 0 })
   expect(r.status()).toBeGreaterThanOrEqual(302)
   expect(r.headers().location).toBe('https://bank.example.com/checking')
-  expect((await request.get('/go/https://evil.example', { maxRedirects: 0 })).headers().location ?? '').not.toContain('evil')
+  for (const p of ['/go/nope', '/go/https%3A%2F%2Fevil.example', '/go/example-checking-300?url=https://evil.example', '/go//evil.example']) {
+    const to = (await request.get(p, { maxRedirects: 0 })).headers().location ?? '/'
+    expect(new URL(to, 'http://localhost:3000').hostname).toMatch(/^(localhost|bank\.example\.com)$/)
+  }
 })
 
 test('compares offers side by side', async ({ page }) => {
@@ -77,7 +82,7 @@ test('visitors can report a problem and suggest an offer', async ({ page, isMobi
 
 test('calculator updates as you type', async ({ page }) => {
   await page.goto('/calculator')
-  await page.getByLabel(/bonus/i).first().fill('500')
+  await page.locator('#bonus').fill('500')
   const out = page.locator('main')
   await expect(out).toContainText('$500')
   await expect(out).toContainText(/annualized/i)

@@ -20,7 +20,7 @@ test('every admin page loads and is accessible', async ({ page }) => {
   await signIn(page, admin, '/admin')
   for (const p of ['', '/queue', '/offers', '/offers/new', `/offers/${OFFER}`, '/community', '/institutions', '/categories', '/articles', '/articles/new', '/links', '/analytics', '/jobs', '/users', '/audit']) {
     expect((await page.goto(`/admin${p}`))!.status(), p).toBe(200)
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+    const { violations } = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa']).analyze()
     expect(violations.map((v) => `${p} ${v.id}: ${v.nodes[0].target}`)).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), p).toBeLessThanOrEqual(0)
   }

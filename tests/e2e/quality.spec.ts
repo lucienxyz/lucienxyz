@@ -10,7 +10,7 @@ for (const path of PAGES) {
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
       expect((await page.goto(path))!.status()).toBe(200)
-      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      const { violations } = await new AxeBuilder({ page: page as never }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
       expect(violations.map((v) => `${colorScheme} ${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([])
     }
     expect(await page.title()).toMatch(/ChurnLedger/)
@@ -23,7 +23,7 @@ for (const path of PAGES) {
   })
 }
 
-test('internal links all work', async ({ page, request, isMobile }) => {
+test('internal links all work', async ({ request, isMobile }) => {
   test.skip(isMobile)
   const seen = new Set<string>(['/']), queue = ['/'], broken: string[] = []
   while (queue.length && seen.size < 150) {

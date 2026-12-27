@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/community
   const [subs, reports, exps] = await Promise.all([
     db.from('submissions').select('*').in('status', statuses).order('created_at', { ascending: false }).limit(100).then(must),
     db.from('offer_reports').select('*,offers(name)').in('status', statuses).order('created_at', { ascending: false }).limit(100).then(must),
-    db.from('experiences').select('*,offers(name,slug)').in('status', statuses).order('created_at', { ascending: false }).limit(100).then(must),
+    db.from('experiences').select('id,author_name,outcome,days_to_payout,deposit_source,body,status,created_at,offers(name,slug)').in('status', statuses).order('created_at', { ascending: false }).limit(100).then(must),
   ])
   const row = 'card p-5 text-sm'
   return (

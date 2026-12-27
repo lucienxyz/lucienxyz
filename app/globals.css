@@ -66,6 +66,8 @@
 }
 
 @layer base {
+  /* Grid children may shrink, so long text truncates or wraps instead of widening the page. */
+  .grid > * { min-width: 0; }
   html { background: var(--paper); scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
   body { background: var(--paper); color: var(--ink); font-family: var(--font-sans), system-ui, sans-serif; line-height: 1.55; }
   h1, h2, h3 { font-family: var(--font-display), system-ui, sans-serif; line-height: 1.15; text-wrap: balance; letter-spacing: -0.015em; }
@@ -101,7 +103,7 @@
   .figure { font-family: var(--font-display); letter-spacing: -0.02em; }
   /* Statement line: label, dotted leader, value. */
   .line { @apply flex items-baseline gap-2 py-1 text-sm; }
-  .line > dt { @apply shrink-0 text-muted; }
+  .line > dt { @apply min-w-0 text-muted; }
   .line > dt::after { content: none; }
   .line::before { content: ""; order: 1; flex: 1 1 1rem; min-width: 1rem; border-bottom: 1px dotted var(--edge); translate: 0 -0.2em; opacity: 0.7; }
   .line > dt { order: 0; }
