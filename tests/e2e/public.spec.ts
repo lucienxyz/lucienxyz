@@ -35,6 +35,10 @@ test('offer page shows terms, history of status, and structured data', async ({ 
   expect((await page.request.get('/offers/example-draft')).status()).toBe(404)
 })
 
+test('browsers are not allowed to reuse an outdated offer page', async ({ request }) => {
+  expect((await request.get('/offers/example-checking-300')).headers()['cache-control']).not.toContain('stale-while-revalidate')
+})
+
 test('ended offers say so and cannot be opened', async ({ page }) => {
   await page.goto('/offers/example-ended-100')
   await expect(page.getByText(/ended/i).first()).toBeVisible()

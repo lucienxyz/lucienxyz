@@ -7,6 +7,7 @@ let admin: Member, author: Member
 const tag = Date.now()
 test.beforeAll(async () => { [admin, author] = await Promise.all([member('admin'), member()]) })
 test.afterAll(async () => {
+  await service.from('offers').update({ promo_code: 'TEST300' }).eq('id', OFFER)
   await service.from('offers').delete().like('name', `%${tag}%`)
   await service.from('articles').delete().like('title', `%${tag}%`)
   await service.from('institutions').delete().like('name', `%${tag}%`)
@@ -60,7 +61,6 @@ test('edits reach the public page and are logged', async ({ page }) => {
   await expect(page.getByText(`E2E${tag % 10000}`).first()).toBeVisible()
   await page.goto('/admin/audit')
   await expect(page.getByText('promo code').first()).toBeVisible()
-  await service.from('offers').update({ promo_code: 'TEST300' }).eq('id', OFFER)
 })
 
 test('moderates community posts', async ({ page }) => {

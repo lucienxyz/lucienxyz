@@ -18,6 +18,9 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Equal to the pages' 5-minute revalidate, so no stale-while-revalidate header is sent.
+  // Browsers honor that header and would show an outdated offer on the next visit.
+  expireTime: 300,
   turbopack: {
     root: import.meta.dirname,
     rules: { '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' } },
