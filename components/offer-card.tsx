@@ -1,0 +1,134 @@
+'use client'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Bookmark, BookmarkCheck, Scale } from 'lucide-react'
+import { compareStore, hasSession } from '@/lib/client'
+import { availability, directDeposit } from '@/lib/facts'
+import { bonusText, daysUntil, money, shortDate } from '@/lib/format'
+import type { Offer } from '@/lib/data'
+import { effortLabel, effortScore, estimateNet, requiredFunds } from '@/supabase/functions/_shared/offers.ts'
+import { Monogram } from './ui'
+
+const Saved = createContext<{ ids: Set<string>; toggle: (id: string) => void }>({ ids: new Set(), toggle: () => {} })
+
+export function SavedProvider({ children }: { children: ReactNode }) {
+  const [ids, setIds] = useState<Set<string>>(new Set())
+  const router = useRouter()
+  useEffect(() => {
+    if (!hasSession()) return
+    let live = true
+    import('@/lib/supabase/browser').then(async ({ supabaseBrowser }) => {
+      const { data } = await supabaseBrowser().from('saved_offers').select('offer_id')
+      if (live && data) setIds(new Set(data.map((r) => r.offer_id)))
+    })
+    return () => { live = false }
+  }, [])
+  const toggle = useCallback(async (id: string) => {
+    if (!hasSession()) { router.push(`/login?next=${encodeURIComponent(location.pathname + location.search)}`); return }
+    const { supabaseBrowser } = await import('@/lib/supabase/browser')
+    const db = supabaseBrowser()
+    const had = ids.has(id)
+    const flip = (on: boolean) => setIds((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
+    flip(!had)
+    const { error } = had ? await db.from('saved_offers').delete().eq('offer_id', id) : await db.from('saved_offers').insert({ offer_id: id })
+    if (error) flip(had)
+  }, [ids, router])
+  return <Saved value={useMemo(() => ({ ids, toggle }), [ids, toggle])}>{children}</Saved>
+}
+
+export function SaveButton({ id, name, full }: { id: string; name: string; full?: boolean }) {
+  const { ids, toggle } = use(Saved)
+  const on = ids.has(id)
+  const Icon = on ? BookmarkCheck : Bookmark
+  return (
+    <button type="button" className={full ? 'btn w-full' : 'icon-btn'} aria-pressed={on} onClick={() => toggle(id)} aria-label={full ? undefined : `Save ${name}`} title={on ? 'Saved' : 'Save'}>
+      <Icon size={19} />{full && (on ? 'Saved' : 'Save offer')}
+    </button>
+  )
+}
+export function CompareButton({ id, name, full }: { id: string; name: string; full?: boolean }) {
+  const on = compareStore.use().includes(id)
+  const [limit, setLimit] = useState(false)
+  return (
+    <>
+      <button type="button" className={full ? 'btn w-full' : 'icon-btn'} aria-pressed={on} title={on ? 'Remove from comparison' : 'Compare'}
+        onClick={() => setLimit(!compareStore.toggle(id))} aria-label={full ? undefined : `Compare ${name}`}>
+        <Scale size={19} />{full && (on ? 'Added to compare' : 'Compare')}
+      </button>
+      <span role="status" className={limit ? 'text-xs text-warn' : 'sr-only'}>{limit ? `You can compare up to ${compareStore.max}.` : ''}</span>
+    </>
+  )
+}
+
+export function Expiry({ date }: { date: string | null }) {
+  if (!date) return <span className="tag tag-plain">No end date listed</span>
+  const d = daysUntil(date)
+  if (d < 0) return <span className="tag tag-bad">Ended {shortDate(date)}</span>
+  return <span className={`tag ${d <= 14 ? 'tag-warn' : 'tag-plain'}`}>{d === 0 ? 'Ends today' : d <= 14 ? `Ends in ${d} ${d === 1 ? 'day' : 'days'}` : `Ends ${shortDate(date)}`}</span>
+}
+export const EffortTag = ({ offer }: { offer: Offer }) => <span className="tag tag-plain">{effortLabel(effortScore(offer))} to qualify</span>
+
+export function BonusFigure({ offer: o }: { offer: Offer }) {
+  const text = bonusText({ ...o, bonus_is_up_to: false })
+  return <>{o.bonus_is_up_to && <span className="mr-1 text-[0.45em] font-semibold tracking-normal">Up to </span>}{text}</>
+}
+
+const funds = (o: Offer) => { const f = requiredFunds(o); return f === null ? 'Unknown' : f === 0 ? 'None' : money(f) }
+const verified = (o: Offer) => `${o.verification === 'verified' ? 'Verified' : 'Partly verified'} ${shortDate(o.last_verified_at, false)}`
+
+export function OfferCard({ offer: o }: { offer: Offer }) {
+  const net = estimateNet(o)
+  return (
+    <article className="card relative flex flex-col p-4 transition-shadow hover:shadow-lift sm:p-5">
+      <div className="flex items-start gap-3">
+        <Monogram name={o.institution_name} color={o.brand_color} logo={o.logo_url} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm text-muted">{o.institution_name}</p>
+          <h3 className="leading-snug"><Link href={`/offers/${o.slug}`} className="after:absolute after:inset-0 hover:underline">{o.name}</Link></h3>
+        </div>
+        {o.sponsored && <span className="tag tag-warn" title={`Paid placement by ${o.sponsored}`}>Sponsored</span>}
+      </div>
+      <p className="mt-4 flex items-end justify-between gap-3">
+        <span className="figure text-3xl leading-none font-bold text-brand"><BonusFigure offer={o} /></span>
+        {net && <span className="text-right text-sm text-muted">Est. net <span className="total figure font-bold text-ink">{money(Math.round(net.net))}</span></span>}
+      </p>
+      <dl className="mt-4 border-t border-rule pt-3">
+        <div className="line"><dt>Direct deposit</dt><dd>{directDeposit(o) ?? 'Unknown'}</dd></div>
+        <div className="line"><dt>Money needed</dt><dd>{funds(o)}</dd></div>
+        <div className="line"><dt>Time to qualify</dt><dd>{o.qualification_days === null ? 'Unknown' : `${o.qualification_days} days`}</dd></div>
+        <div className="line"><dt>Available in</dt><dd>{availability(o) ?? 'Unknown'}</dd></div>
+      </dl>
+      <div className="mt-3 flex flex-wrap gap-1.5"><Expiry date={o.expires_on} /><EffortTag offer={o} /></div>
+      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+        <span className={`text-[0.8125rem] ${o.verification === 'verified' ? 'text-muted' : 'text-warn'}`}>{verified(o)}</span>
+        <span className="relative z-10 -mr-2 -mb-2 flex items-center"><SaveButton id={o.id} name={o.name} /><CompareButton id={o.id} name={o.name} /></span>
+      </div>
+    </article>
+  )
+}
+
+export function OfferTable({ offers }: { offers: Offer[] }) {
+  return (
+    <div className="card overflow-x-auto">
+      <table className="table min-w-[52rem]">
+        <caption className="sr-only">Offers</caption>
+        <thead><tr><th>Offer</th><th className="num">Bonus</th><th className="num">Est. net</th><th className="num">Direct deposit</th><th className="num">Money needed</th><th>Available in</th><th>Ends</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          {offers.map((o) => {
+            const net = estimateNet(o)
+            return (
+              <tr key={o.id} className="hover:bg-sunken/60">
+                <td><Link href={`/offers/${o.slug}`} className="font-semibold hover:underline">{o.name}</Link><span className="block text-[0.8125rem] text-muted">{o.institution_name}{o.sponsored ? ' (sponsored)' : ''}</span></td>
+                <td className="num font-bold text-brand">{bonusText(o)}</td><td className="num">{net ? money(Math.round(net.net)) : 'n/a'}</td>
+                <td className="num">{directDeposit(o) ?? 'Unknown'}</td><td className="num">{funds(o)}</td>
+                <td>{availability(o) ?? 'Unknown'}</td><td className="whitespace-nowrap">{o.expires_on ? shortDate(o.expires_on) : 'Not listed'}</td>
+                <td className="py-0 whitespace-nowrap"><SaveButton id={o.id} name={o.name} /><CompareButton id={o.id} name={o.name} /></td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
