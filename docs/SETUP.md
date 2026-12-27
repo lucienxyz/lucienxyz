@@ -5,7 +5,7 @@
 1. `npm install`
 2. `cp supabase/functions/local.env.example supabase/functions/.env`
 3. `npm run db:start`. This applies the migrations and `supabase/seed.sql`, which holds **fictional** offers for development only.
-4. Load the guides: `docker exec -i supabase_db_lucienxyz psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/content.sql`
+4. Load the guides: `docker exec -i supabase_db_lucienxyz psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/guides.sql`
 5. `cp .env.example .env.local` and fill it in from `supabase status` (`API_URL`, `PUBLISHABLE_KEY`, and `http://localhost:3000`).
 6. `npm run dev`
 
@@ -46,7 +46,7 @@ supabase functions deploy jobs
 supabase secrets set SITE_URL=https://your-domain.example
 ```
 
-In the SQL editor, run `supabase/content.sql` (guides, institutions and offers; safe to run again), then tell the scheduler where the function lives:
+In the SQL editor, run `supabase/guides.sql` and `supabase/offers.sql` (both are safe to run again), then tell the scheduler where the function lives:
 
 ```sql
 select vault.create_secret('https://YOUR-REF.supabase.co/functions/v1', 'functions_url');
@@ -77,6 +77,6 @@ Vercel's free Hobby plan is for non-commercial use. Move to a paid plan before t
 | Yearly | Review the guides, the tax guide first |
 
 - Every offer shows visitors when it was last checked. Admin > Overview lists those not verified in 14 days.
-- Edit guides in the admin portal **or** in `content/guides` followed by `npm run content:sql`. Loading `content.sql` overwrites portal edits to guides. It never overwrites existing offers.
+- Edit guides in the admin portal **or** in `content/guides` followed by `npm run content:sql`. Loading `guides.sql` overwrites portal edits to guides. Loading `offers.sql` never overwrites existing offers. Keep `offers.sql` out of the test database: the browser tests count the fictional offers.
 - After a schema change: add a migration, then `npm run db:types`.
 - Back up with `supabase db dump`. The Supabase free plan has no automatic backups and pauses idle projects.

@@ -7,7 +7,7 @@ import { PAGE, pageOf, when } from '@/lib/admin'
 import { supabaseServer } from '@/lib/supabase/server'
 
 const KIND = { new_offer: 'New promotion', changed: 'Terms changed', expired: 'May have ended', broken_link: 'Broken link', blocked: 'Check by hand' }
-interface Payload { url?: string; amount?: number; found_on?: string; http_status?: number; problems?: string[]; changes?: { field?: string; before?: unknown; after?: unknown }[] | string[]; redirected_to?: string | null }
+interface Payload { url?: string; note?: string; amount?: number; found_on?: string; http_status?: number; problems?: string[]; changes?: { field?: string; before?: unknown; after?: unknown }[] | string[]; redirected_to?: string | null }
 export default async function Page({ searchParams }: PageProps<'/admin/queue'>) {
   const sp = await searchParams, page = pageOf(sp.page), done = sp.view === 'done'
   const db = await supabaseServer()
@@ -25,6 +25,7 @@ export default async function Page({ searchParams }: PageProps<'/admin/queue'>) 
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted"><span className="tag tag-plain">{KIND[r.kind]}</span>{when(r.created_at)}{done && <StatusTag s={r.status} />}</p>
             <h2 className="mt-2 text-lg sm:text-lg">{r.title}</h2>
             {p.url && <p className="mt-1 text-sm"><a href={p.url} target="_blank" rel="noopener noreferrer" className="break-all underline">{p.url}</a></p>}
+            {p.note && <p className="mt-2 max-w-prose text-sm">{p.note}</p>}
             <ul className="mt-3 list-disc pl-5 text-sm">
               {p.amount && <li>Amount found: ${p.amount.toLocaleString('en-US')}</li>}{p.http_status && <li>The site answered with code {p.http_status}</li>}{p.redirected_to && <li>Now leads to {p.redirected_to}</li>}
               {p.problems?.map((x) => <li key={x}>{x}</li>)}{p.changes?.map((c, i) => <li key={i}>{typeof c === 'string' ? c : `${c.field}: ${JSON.stringify(c.before)} → ${JSON.stringify(c.after)}`}</li>)}

@@ -176,7 +176,7 @@ export function effortScore(o: OfferCore): number {
     : o.direct_deposit_required ? 12 + 13 * log(o.direct_deposit_amount ?? 1000, 10000) : 0
   const funds = requiredFunds(o)
   score += funds === null ? 8 : 55 * Math.pow(log(funds, 250000), 2)
-  score += o.spend_amount ? 20 * log(o.spend_amount, 15000) : 0
+  score += o.spend_amount ? 40 * log(o.spend_amount, 15000) ** 2 : 0
   score += Math.min(12, (o.required_transactions ?? 0) * 0.8)
   score += Math.min(12, commitmentDays(o) / 20)
   return Math.round(Math.min(100, score))

@@ -174,6 +174,7 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
               {render(sponsored.slice(0, 3))}
             </div>
           )}
+          <h2 className="sr-only">Results</h2>
           {list.length ? render(list) : (
             <Empty title="No confirmed matches">
               <p>Remove a filter, or raise the amount of money or time you can commit.</p>

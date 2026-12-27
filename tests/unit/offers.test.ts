@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyFilters, EMPTY_FILTERS, effortScore, estimateNet, matchOffer, parseFilters, serializeFilters, sortOffers, type OfferCore } from '@/supabase/functions/_shared/offers.ts'
+import { applyFilters, EMPTY_FILTERS, effortLabel, effortScore, estimateNet, matchOffer, parseFilters, serializeFilters, sortOffers, type OfferCore } from '@/supabase/functions/_shared/offers.ts'
 
 const offer = (o: Partial<OfferCore> = {}): OfferCore => ({
   id: 'a', slug: 'a', name: 'Checking', institution_name: 'Test Bank', category_id: 'personal-checking', is_business: false,
@@ -54,6 +54,10 @@ describe('estimates', () => {
   it('rates a $250,000 balance as harder than a paycheck', () => {
     expect(effortScore(offer({ required_balance: 250_000 }))).toBeGreaterThanOrEqual(50)
     expect(effortScore(offer({ direct_deposit_required: true, direct_deposit_amount: 1000 }))).toBeLessThan(50)
+  })
+  it('does not call $4,000 of card spending easy', () => {
+    expect(effortLabel(offer({ min_opening_deposit: 0, spend_amount: 4000 }))).toBe('Moderate')
+    expect(effortLabel(offer({ min_opening_deposit: 0, spend_amount: 500 }))).toBe('Easy')
   })
   it('sorts by each key', () => {
     const list = [offer({ id: 'a', bonus_amount: 100, expires_on: null }), offer({ id: 'b', bonus_amount: 500, expires_on: '2027-02-01' }), offer({ id: 'c', bonus_amount: 300, expires_on: '2027-01-01' })]

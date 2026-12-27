@@ -3,7 +3,9 @@ import { BadgeCheck, CircleHelp, MessageCircle } from 'lucide-react'
 import type { Fact, FactStatus } from '@/lib/facts'
 
 export function Monogram({ name, color, logo, size = 40 }: { name: string; color?: string | null; logo?: string | null; size?: number }) {
-  const initials = name.replace(/\b(bank|credit|union|federal|the|of|and|national|financial)\b/gi, '').trim().split(/[\s.-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || name[0]
+  const short = name.replace(/\b(bank|credit|union|federal|the|of|and|national|financial)\b/gi, '').trim()
+  // "Bank of America" would otherwise become a lone "A".
+  const initials = (/^bank of /i.test(name) ? `Bo${short[0]}` : short.split(/[\s.-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()) || name[0]
   if (logo) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={logo} alt="" width={size} height={size} loading="lazy" className="shrink-0 rounded-md border border-rule bg-white object-contain" />

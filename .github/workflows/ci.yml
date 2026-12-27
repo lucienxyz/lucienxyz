@@ -33,7 +33,7 @@ jobs:
       - run: cp supabase/functions/local.env.example supabase/functions/.env
       - run: supabase start
       - name: Load guides
-        run: docker exec -i "$(docker ps -qf name=supabase_db_)" psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/content.sql
+        run: docker exec -i "$(docker ps -qf name=supabase_db_)" psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/guides.sql
       - name: Write local settings
         run: |
           supabase status -o env > /tmp/sb.env
