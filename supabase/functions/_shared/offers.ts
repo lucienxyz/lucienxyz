@@ -186,6 +186,8 @@ export function estimateNet(o: OfferCore, apy = 0.04): NetEstimate | null {
   if (value === null) return null
   // The largest of several rewards says nothing about yours when we do not know what it takes.
   if (o.bonus_is_up_to && requiredFunds(o) === null && !o.direct_deposit_amount && !o.spend_amount && !o.required_transactions) return null
+  // Without a holding time the lost interest is unknown. Give no figure when three months of it would be a tenth of the reward or more.
+  if (o.balance_hold_days === null && o.qualification_days === null && (requiredFunds(o) ?? 0) * apy / 4 >= value / 10) return null
   const months = Math.max(1, Math.ceil(commitmentDays(o) / 30))
   const fees = (o.monthly_fee ?? 0) * months + (o.annual_fee ?? 0)
   const hold = o.balance_hold_days ?? o.qualification_days ?? 0

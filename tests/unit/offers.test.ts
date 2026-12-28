@@ -61,6 +61,12 @@ describe('estimates', () => {
     const n = estimateNet(offer({ monthly_fee: 10, required_balance: 10_000, balance_hold_days: 365, qualification_days: 90, payout_days: 0 }))!
     expect(n).toMatchObject({ months: 13, fees: 130, opportunity: 400, net: -230 })
   })
+  it('gives no net value when a large balance has no stated holding time', () => {
+    const big = { bonus_amount: 3000, required_balance: 500_000, balance_hold_days: null, qualification_days: null }
+    expect(estimateNet(offer(big))).toBeNull()
+    expect(estimateNet(offer({ ...big, balance_hold_days: 90 }))!.net).toBeLessThan(0)
+    expect(estimateNet(offer({ ...big, required_balance: 500 }))).not.toBeNull()
+  })
   it('works out a yearly return only when money is tied up for a known time', () => {
     expect(annualizedReturn(offer({ bonus_amount: 200, required_balance: 10_000, balance_hold_days: 73 }))).toBe(10)
     expect(annualizedReturn(offer({ required_balance: 0 }))).toBeNull()
