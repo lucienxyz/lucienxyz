@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
   checkStored, crawlDelay, diffFacts, extractFacts, htmlToText, isPublicHttps, robotsAllows, type PageFacts,
 } from '../_shared/extract.ts'
-import { classify, COLLECTORS, institutionIn, triage, type KnownOffer, type Lead } from '../_shared/collectors.ts'
+import { COLLECTORS, institutionIn, pageLead, triage, type KnownOffer, type Lead } from '../_shared/collectors.ts'
 import { buildNotifications, renderDigest, type UserContext } from '../_shared/notify.ts'
 import type { OfferCore } from '../_shared/offers.ts'
 import { allRows } from '../_shared/pages.ts'
@@ -269,11 +269,8 @@ async function discover(runId: number, stats: Stats) {
       const page = await crawler.get(url).catch(() => null)
       if (!page || page.status !== 200) continue
       bump(stats, 'opened')
-      const text = htmlToText(page.body), facts = extractFacts(text)
-      const amount = facts.bonuses.filter((n) => n >= 50 && n <= 25_000).pop()
-      if (!amount || facts.ended || !/\bbonus\b/i.test(text)) continue
-      const name = htmlToText(page.body.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? page.body.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? url).replace(/\s+/g, ' ')
-      await file({ title: `${names.get(s.institution_id ?? '') ?? ''}: ${name}`.slice(0, 160), url, amount, category: classify(`${name} ${text.slice(0, 1500)}`) }, s)
+      const lead = pageLead(page.body, url)
+      if (lead) await file({ ...lead, title: `${names.get(s.institution_id ?? '') ?? ''}: ${lead.title}`.slice(0, 160) }, s)
     }
     return [...seen].slice(-400)
   }

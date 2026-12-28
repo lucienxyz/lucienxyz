@@ -76,7 +76,7 @@ Correction, 2026-12-27: American Express Rewards Checking was first listed witho
 
 | Check | Result on 2026-12-28 |
 |---|---|
-| Unit tests | 67 passed |
+| Unit tests | 72 passed |
 | Database rules and pipeline tests | 36 passed |
 | Browser tests, desktop and phone | 72 passed, 4 skipped (desktop-only checks on the phone project) |
 | Accessibility (axe, WCAG 2 A and AA, light and dark) | No violations on the pages tested |

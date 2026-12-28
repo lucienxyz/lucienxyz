@@ -7,6 +7,8 @@ export interface Lead {
   url: string
   amount: number | null
   category: string
+  /** Every bonus amount on the page, when a whole page was read. */
+  amounts?: number[]
   /** True when the link leads to a third-party article, not the institution. */
   secondhand?: boolean
 }
@@ -84,6 +86,21 @@ const sitemap: Collector = (body, url) => {
   return { leads: [], follow: promo.slice(0, 200) }
 }
 
+/** What one promotion page offers, or null when it offers nothing. A heading that names an amount beats the rest of the page. */
+export function pageLead(html: string, url: string): Lead | null {
+  const text = htmlToText(html), facts = extractFacts(text)
+  const amounts = facts.bonuses.filter((n) => n >= 10 && n <= 25_000)
+  if (!amounts.length || facts.ended || !/\bbonus\b/i.test(text)) return null
+  const names = [html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1], html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]].map((n) => unescape(n ?? '')).filter(Boolean)
+  const title = names.find((n) => /\$\s?\d/.test(n)) ?? names.find((n) => /(bonus|refer|offer|earn|checking|savings|card)/i.test(n)) ?? names[0] ?? url
+  if (/\b(agreement|terms|disclosures?|conditions|policy|rules)\b/i.test(title)) return null
+  const named = [...title.matchAll(/\$\s?(\d[\d,]*)/g)].map((m) => +m[1].replace(/,/g, '')).filter((n) => n >= 10)
+  const amount = Math.max(...(named.length ? named : amounts))
+  if (amount < 50) return null
+  const own = classify(`${title} ${new URL(url).pathname.replace(/[-/_]/g, ' ')}`)
+  return { title, url, amount, amounts: named.length ? named : amounts, category: own === 'other' ? classify(text.slice(0, 1500)) : own }
+}
+
 export const COLLECTORS: Record<string, Collector> = { links, page, feed, sitemap }
 
 export interface KnownOffer { id: string; name: string; institution_id: string; institution_name: string; bonus_amount: number | null; tiers: { amount: number }[]; category_id: string; official_url: string }
@@ -101,12 +118,15 @@ export function triage(lead: Lead, institutionId: string | null, offers: KnownOf
   const u = new URL(lead.url), path = u.origin + u.pathname.replace(/\/$/, '')
   const same = offers.filter((o) => o.institution_id === institutionId)
   const byUrl = lead.secondhand ? undefined : offers.find((o) => { const v = new URL(o.official_url); return v.origin + v.pathname.replace(/\/$/, '') === path })
-  const has = (o: KnownOffer) => lead.amount === null || o.bonus_amount === lead.amount || o.tiers.some((t) => t.amount === lead.amount)
+  const mine = lead.amounts ?? [lead.amount]
+  const has = (o: KnownOffer) => lead.amount === null || mine.includes(o.bonus_amount) || o.tiers.some((t) => mine.includes(t.amount))
   if (byUrl && has(byUrl)) return { kind: 'known' }
   const product = same.filter((o) => o.category_id === lead.category)
   // "Other" means the headline did not say which product, so any match on the amount counts.
   if ((lead.category === 'other' && lead.amount !== null ? same : product).some(has)) return { kind: 'known' }
   const one = byUrl ?? (product.length === 1 ? product[0] : undefined)
-  if (one && lead.amount !== null && one.bonus_amount !== null) return { kind: lead.amount > one.bonus_amount ? 'raised' : 'lowered', offer: one }
+  // More than three times apart is more likely another offer, or a deposit misread as a bonus.
+  const close = one?.bonus_amount && lead.amount && Math.max(one.bonus_amount / lead.amount, lead.amount / one.bonus_amount) <= 3
+  if (one && lead.amount !== null && one.bonus_amount !== null && close) return { kind: lead.amount > one.bonus_amount ? 'raised' : 'lowered', offer: one }
   return { kind: 'new' }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classify, COLLECTORS, institutionIn, triage, type KnownOffer } from '@/supabase/functions/_shared/collectors.ts'
+import { classify, COLLECTORS, institutionIn, pageLead, triage, type KnownOffer } from '@/supabase/functions/_shared/collectors.ts'
 
 describe('classification', () => {
   it.each([
@@ -24,6 +24,20 @@ describe('collectors', () => {
     expect(COLLECTORS.sitemap(xml, 'https://bank.example.com/sitemap.xml').follow).toEqual(['https://www.bank.example.com/checking-bonus'])
   })
 })
+describe('promotion pages', () => {
+  const html = (title: string, h1: string, body: string) => `<title>${title}</title><h1>${h1}</h1><p>${body}</p>`
+  it('trusts the amount in the heading over others on the page', () => {
+    expect(pageLead(html('Bank', 'Get a $200 checking bonus', 'Earn a $200 bonus. Savings customers can earn a $900 bonus.'), 'https://b.example.com/x')).toMatchObject({ amount: 200, category: 'personal-checking' })
+  })
+  it('ignores legal pages, small rewards and pages without a bonus', () => {
+    expect(pageLead(html('Referral Agreement', 'Referral Agreement', 'Earn a $75 bonus.'), 'https://b.example.com/x')).toBeNull()
+    expect(pageLead(html('New customers', 'Get a $15 bonus', 'Earn a $15 bonus.'), 'https://b.example.com/x')).toBeNull()
+    expect(pageLead(html('Loans', 'Great loans', 'Borrow $5,000 today.'), 'https://b.example.com/x')).toBeNull()
+  })
+  it('uses the page title when the heading says nothing', () => {
+    expect(pageLead(html('Refer a Friend', 'What our members say', 'You both get a $100 bonus.'), 'https://b.example.com/membership')).toMatchObject({ title: 'Refer a Friend', category: 'referral', amount: 100 })
+  })
+})
 describe('triage', () => {
   const listed: KnownOffer = { id: 'o1', name: 'Checking', institution_id: 'i1', institution_name: 'Test Bank', bonus_amount: 300, tiers: [{ amount: 100 }], category_id: 'personal-checking', official_url: 'https://www.test.example.com/offer/' }
   const lead = (amount: number | null, category = 'personal-checking') => ({ title: 'x', url: 'https://news.example.org/post', amount, category, secondhand: true })
@@ -36,6 +50,10 @@ describe('triage', () => {
     expect(triage(lead(400), 'i1', [listed]).kind).toBe('raised')
     expect(triage(lead(200), 'i1', [listed]).kind).toBe('lowered')
   })
+  it('knows a page that shows the listed amount among others', () => {
+    expect(triage({ ...lead(1000), amounts: [300, 1000] }, 'i1', [listed]).kind).toBe('known')
+  })
+  it('does not call a far larger amount a raise', () => expect(triage(lead(1000), 'i1', [listed]).kind).toBe('new'))
   it('treats another product or bank as new', () => {
     expect(triage(lead(400, 'savings'), 'i1', [listed]).kind).toBe('new')
     expect(triage(lead(300), 'i2', [listed]).kind).toBe('new')
