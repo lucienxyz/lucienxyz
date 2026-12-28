@@ -21,6 +21,7 @@ export default async function Page({ params }: PageProps<'/admin/offers/[id]'>) 
     <>
       <Title action={<span className="flex gap-2">{['active', 'expired'].includes(offer.status) && <Link href={`/offers/${offer.slug}`} className="btn">View page</Link>}<a href={offer.official_url} target="_blank" rel="noopener noreferrer" className="btn">Official page</a></span>}>{offer.name}</Title>
       <OfferForm key={offer.updated_at} offer={offer} {...opts} />
+      {Array.isArray(offer.evidence) && offer.evidence.length > 0 && <><h2 className="mt-10 mb-3 text-xl">Quotes from the official page</h2><ul className="card divide-y divide-rule">{(offer.evidence as { url: string; quote: string }[]).map((e, i) => <li key={i} className="px-5 py-3 text-sm"><q>{e.quote}</q><span className="block break-all text-muted">{e.url}</span></li>)}</ul></>}
       <h2 className="mt-10 mb-3 text-xl">Pages being checked</h2>
       {sources.length ? <Table head={['Address', 'Result', 'Checked', 'Next check']}>{sources.map((s) => <tr key={s.id}><td className="max-w-md break-all">{s.url}</td><td>{s.active ? <StatusTag s={s.last_outcome ?? 'not checked'} /> : 'Off'}</td><td>{when(s.last_checked_at)}</td><td>{s.active ? when(s.next_check_at) : 'Off'}</td></tr>)}</Table> : <p className="text-sm text-muted">None. Save the offer to start checks.</p>}
       <h2 className="mt-10 mb-3 text-xl">Verification history</h2>

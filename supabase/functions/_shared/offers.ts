@@ -131,10 +131,10 @@ export function requiredFunds(o: OfferCore): number | null {
   return known.length ? Math.max(...known) : null
 }
 
-/** Dollar value of the reward, or null when it cannot be stated in dollars. */
+/** Dollar value of the reward, or null when it cannot be stated in dollars. A match depends on how much you bring, so it has no single value. */
 export function cashValue(o: Pick<OfferCore, 'bonus_cash_value' | 'bonus_type' | 'bonus_amount'>): number | null {
   if (o.bonus_cash_value !== null) return o.bonus_cash_value
-  return ['cash', 'statement_credit', 'stock', 'crypto', 'match'].includes(o.bonus_type) ? o.bonus_amount : null
+  return ['cash', 'statement_credit', 'stock', 'crypto'].includes(o.bonus_type) ? o.bonus_amount : null
 }
 
 type Verdict = 'yes' | 'no' | 'unknown'
@@ -158,7 +158,7 @@ export function matchOffer(o: OfferCore, f: OfferFilters): Verdict {
   if (f.nationwide) checks.push(o.states.length ? 'no' : known(o.nationwide, () => o.nationwide === true))
   if (f.noDirectDeposit) checks.push(known(o.direct_deposit_required, () => !o.direct_deposit_required))
   if (f.noBalance) checks.push(known(o.required_balance, () => o.required_balance === 0))
-  if (f.noFee) checks.push(known(o.monthly_fee, () => o.monthly_fee === 0), (o.annual_fee ?? 0) === 0 ? 'yes' : 'no')
+  if (f.noFee) checks.push(known(o.monthly_fee, () => o.monthly_fee === 0), o.annual_fee === null && isCard(o) ? 'unknown' : (o.annual_fee ?? 0) === 0 ? 'yes' : 'no')
   if (f.noHardPull) checks.push(known(o.inquiry, () => o.inquiry !== 'hard'))
   if (f.online) checks.push(known(o.online_opening, () => o.online_opening === true))
   // A promotional rate pays interest, not a bonus, so it cannot meet a minimum bonus.
@@ -167,6 +167,10 @@ export function matchOffer(o: OfferCore, f: OfferFilters): Verdict {
   if (f.maxDays !== null) checks.push(known(o.qualification_days, () => o.qualification_days! <= f.maxDays!))
   return all(...checks)
 }
+
+const isCard = (o: Pick<OfferCore, 'category_id'>) => o.category_id.endsWith('credit-card')
+/** False when an estimate leaves out a fee nobody could confirm. */
+export const feesKnown = (o: Pick<OfferCore, 'category_id' | 'monthly_fee' | 'annual_fee'>) => isCard(o) ? o.annual_fee !== null : o.monthly_fee !== null
 
 /** Longest known commitment, in days. */
 export function commitmentDays(o: OfferCore): number {
@@ -180,6 +184,8 @@ export interface NetEstimate { value: number; fees: number; opportunity: number;
 export function estimateNet(o: OfferCore, apy = 0.04): NetEstimate | null {
   const value = cashValue(o)
   if (value === null) return null
+  // The largest of several rewards says nothing about yours when we do not know what it takes.
+  if (o.bonus_is_up_to && requiredFunds(o) === null && !o.direct_deposit_amount && !o.spend_amount && !o.required_transactions) return null
   const months = Math.max(1, Math.ceil(commitmentDays(o) / 30))
   const fees = (o.monthly_fee ?? 0) * months + (o.annual_fee ?? 0)
   const hold = o.balance_hold_days ?? o.qualification_days ?? 0

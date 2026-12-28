@@ -11,6 +11,8 @@ alter table public.offers
   add column household_note text,
   -- Where the offer was first noticed. Terms are still checked on official_url.
   add column discovery_url text check (discovery_url ~ '^https://'),
+  -- Short quotes from the official page that support the headline terms, with their addresses.
+  add column evidence jsonb not null default '[]' check (jsonb_typeof(evidence) = 'array'),
   -- Set when the latest reading of the official page no longer supports the listed terms.
   add column needs_review boolean not null default false,
   add constraint bonus_min_below_max check (bonus_min is null or bonus_amount is null or bonus_min <= bonus_amount);
@@ -45,7 +47,7 @@ declare
 begin
   for k in select jsonb_object_keys(n) loop
     if k in ('id', 'created_at', 'updated_at', 'field_status', 'last_verified_at', 'link_ok', 'published_at',
-             'needs_review', 'discovery_url') then continue; end if;
+             'needs_review', 'discovery_url', 'evidence') then continue; end if;
     if (o -> k) is distinct from (n -> k) then
       insert into public.offer_changes (offer_id, field, old_value, new_value, source, actor)
       values (new.id, k, o -> k, n -> k, src, (select auth.uid()));

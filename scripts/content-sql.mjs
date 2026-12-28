@@ -10,7 +10,7 @@ const save = (file) => {
 }
 const upsert = (table, row, key, update = Object.keys(row).filter((k) => k !== key)) => {
   const cols = Object.keys(row)
-  out.push(`insert into public.${table} (${cols.join(', ')}) values (${cols.map((c) => Array.isArray(row[c]) && c === 'states' ? `array[${row[c].map(q).join(', ')}]::text[]` : typeof row[c] === 'string' && row[c].startsWith('(select ') ? row[c] : q(row[c])).join(', ')})\n  on conflict (${key}) do ${update.length ? `update set ${update.map((c) => `${c} = excluded.${c}`).join(', ')}` : 'nothing'};`)
+  out.push(`insert into public.${table} (${cols.join(', ')}) values (${cols.map((c) => Array.isArray(row[c]) && (c === 'states' || c === 'extra_categories') ? `array[${row[c].map(q).join(', ')}]::text[]` : typeof row[c] === 'string' && row[c].startsWith('(select ') ? row[c] : q(row[c])).join(', ')})\n  on conflict (${key}) do ${update.length ? `update set ${update.map((c) => `${c} = excluded.${c}`).join(', ')}` : 'nothing'};`)
 }
 for (const f of readdirSync('content/guides').filter((f) => f.endsWith('.md')).sort()) {
   const [, head, body] = readFileSync(`content/guides/${f}`, 'utf8').match(/^---\n([\s\S]+?)\n---\n([\s\S]+)$/)
@@ -22,13 +22,14 @@ if (existsSync('content/offers.json')) {
   const { institutions, offers, watch = [], queue = [] } = JSON.parse(readFileSync('content/offers.json', 'utf8'))
   const inst = (slug) => `(select id from public.institutions where slug = ${q(slug)})`
   for (const i of institutions) upsert('institutions', i, 'slug')
+  const instOrNull = (slug) => slug ? inst(slug) : 'null::uuid'
   // First load only: later edits happen in the admin portal and must not be overwritten.
   for (const { institution, manual, ...o } of offers) {
     upsert('offers', { ...o, institution_id: inst(institution) }, 'slug', [])
     // `manual` marks sites that refuse automated checks, so no page is polled for them.
     if (!manual) out.push(`insert into public.offer_sources (offer_id, institution_id, url, kind) select id, institution_id, official_url, 'official' from public.offers where slug = ${q(o.slug)} on conflict do nothing;`)
   }
-  for (const w of watch) out.push(`insert into public.offer_sources (institution_id, url, kind, label) values (${inst(w.institution)}, ${q(w.url)}, 'discovery', ${q(w.label)}) on conflict do nothing;`)
-  for (const x of queue) out.push(`insert into public.review_queue (kind, title, payload, dedupe_key) values ('new_offer', ${q(x.title)}, jsonb_build_object('url', ${q(x.url)}, 'amount', ${q(x.amount)}, 'institution_id', ${inst(x.institution)}, 'note', ${q(x.note)}), ${q(`new:${x.url}:${x.amount}`)}) on conflict do nothing;`)
+  for (const w of watch) out.push(`insert into public.offer_sources (institution_id, url, kind, label, collector, interval_hours, next_check_at) values (${instOrNull(w.institution)}, ${q(w.url)}, '${w.collector === 'feed' ? 'feed' : 'discovery'}', ${q(w.label)}, ${q(w.collector ?? 'links')}, ${w.hours ?? 24}, now() + random() * interval '12 hours') on conflict do nothing;`)
+  for (const x of queue) out.push(`insert into public.review_queue (kind, title, payload, dedupe_key) values ('new_offer', ${q(x.title)}, jsonb_build_object('url', ${q(x.url)}, 'amount', ${x.amount ?? 'null::numeric'}, 'institution_id', ${instOrNull(x.institution)}, 'note', ${q(x.note)}), ${q(`new:${x.url}:${x.amount}`)}) on conflict do nothing;`)
   save('supabase/offers.sql')
 }

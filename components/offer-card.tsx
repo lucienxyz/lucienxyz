@@ -7,7 +7,7 @@ import { compareStore, hasSession } from '@/lib/client'
 import { reportedOnly, availability, directDeposit } from '@/lib/facts'
 import { bonusText, daysUntil, money, shortDate } from '@/lib/format'
 import type { ListOffer as Offer } from '@/lib/shape'
-import { effortLabel, estimateNet, requiredFunds } from '@/supabase/functions/_shared/offers.ts'
+import { effortLabel, estimateNet, feesKnown, requiredFunds } from '@/supabase/functions/_shared/offers.ts'
 import { Monogram } from './ui'
 
 const Saved = createContext<{ ids: Set<string>; toggle: (id: string) => void }>({ ids: new Set(), toggle: () => {} })
@@ -99,7 +99,7 @@ export function OfferCard({ offer: o }: { offer: Offer }) {
       </div>
       <p className="mt-4 flex items-end justify-between gap-3">
         <span className="figure text-3xl leading-none font-bold text-brand"><BonusFigure offer={o} /></span>
-        {net && <span className="text-right text-sm text-muted">{o.monthly_fee === null ? 'Before fees' : 'Est. net'} <span className="total figure font-bold whitespace-nowrap text-ink">{money(Math.round(net.net))}</span></span>}
+        {net && <span className="text-right text-sm text-muted">{!feesKnown(o) ? 'Before fees' : 'Est. net'} <span className="total figure font-bold whitespace-nowrap text-ink">{money(Math.round(net.net))}</span></span>}
       </p>
       <dl className="mt-4 border-t border-rule pt-3">
         <div className="line"><dt>Direct deposit</dt><dd>{directDeposit(o) ?? 'Unknown'}</dd></div>
@@ -128,7 +128,7 @@ export function OfferTable({ offers }: { offers: Offer[] }) {
             return (
               <tr key={o.id} className="hover:bg-sunken/60">
                 <td><Link href={`/offers/${o.slug}`} className="font-semibold hover:underline">{o.name}</Link><span className="block text-[0.8125rem] text-muted">{o.institution_name}{o.sponsored ? ' (sponsored)' : ''}{o.access === 'referral' ? ', needs a referral' : o.access === 'targeted' ? ', selected customers only' : ''}</span></td>
-                <td className="num font-bold text-brand">{bonusText(o)}</td><td className="num">{net ? money(Math.round(net.net)) : 'n/a'}{net && o.monthly_fee === null && <span className="block text-[0.8125rem] text-muted">before fees</span>}</td>
+                <td className="num font-bold text-brand">{bonusText(o)}</td><td className="num">{net ? money(Math.round(net.net)) : 'n/a'}{net && !feesKnown(o) && <span className="block text-[0.8125rem] text-muted">before fees</span>}</td>
                 <td className="num">{directDeposit(o) ?? 'Unknown'}</td><td className="num">{funds(o)}</td>
                 <td>{availability(o) ?? 'Unknown'}</td><td className="whitespace-nowrap">{o.expires_on ? shortDate(o.expires_on) : 'Not listed'}</td>
                 <td className="py-0 whitespace-nowrap"><SaveButton id={o.id} name={o.name} /><CompareButton id={o.id} name={o.name} /></td>

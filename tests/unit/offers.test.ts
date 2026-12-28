@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { applyFilters, EMPTY_FILTERS, effortLabel, effortScore, estimateNet, matchOffer, parseFilters, serializeFilters, sortOffers, type OfferCore } from '@/supabase/functions/_shared/offers.ts'
+import { annualizedReturn, applyFilters, EMPTY_FILTERS, effortLabel, effortScore, estimateNet, matchOffer, parseFilters, serializeFilters, sortOffers, type OfferCore } from '@/supabase/functions/_shared/offers.ts'
 
 const offer = (o: Partial<OfferCore> = {}): OfferCore => ({
-  id: 'a', slug: 'a', name: 'Checking', institution_name: 'Test Bank', category_id: 'personal-checking', is_business: false,
+  id: 'a', slug: 'a', name: 'Checking', institution_name: 'Test Bank', category_id: 'personal-checking', extra_categories: [], access: 'public', promo_apy: null, is_business: false,
   bonus_amount: 300, bonus_type: 'cash', bonus_cash_value: null, min_opening_deposit: 0, direct_deposit_required: false, direct_deposit_amount: null, required_balance: 0,
   balance_hold_days: null, spend_amount: null, required_transactions: null, qualification_days: 90, payout_days: 15, keep_open_days: null, monthly_fee: 0, annual_fee: null,
   nationwide: true, states: [], inquiry: 'none', online_opening: true, expires_on: null, published_at: '2026-12-01T00:00:00Z', ...o,
@@ -15,6 +15,23 @@ describe('filters', () => {
   })
   it('ignores malformed input', () => {
     expect(parseFilters(new URLSearchParams('state=Texas&minbonus=-5&maxdays=abc&sort=constructor&for=x&cat=<script>'))).toEqual(EMPTY_FILTERS)
+  })
+  it('finds an offer under every category it belongs to, once', () => {
+    const o = offer({ extra_categories: ['credit-union', 'referral'] })
+    expect(applyFilters([o], { ...EMPTY_FILTERS, categories: ['credit-union', 'personal-checking'] }).matches).toHaveLength(1)
+    expect(matchOffer(o, { ...EMPTY_FILTERS, categories: ['brokerage'] })).toBe('no')
+  })
+  it('filters by reward type and by who can use an offer', () => {
+    expect(matchOffer(offer({ bonus_type: 'miles' }), { ...EMPTY_FILTERS, rewards: ['points'] })).toBe('yes')
+    expect(matchOffer(offer({ bonus_type: 'stock' }), { ...EMPTY_FILTERS, rewards: ['cash', 'rate'] })).toBe('no')
+    for (const access of ['targeted', 'referral']) expect(matchOffer(offer({ access }), { ...EMPTY_FILTERS, openToAll: true })).toBe('no')
+    const q = 'reward=points%2Crate&open=1'
+    expect(serializeFilters(parseFilters(new URLSearchParams(q)))).toBe(q)
+  })
+  it('never counts a promotional rate as a cash bonus', () => {
+    const rate = offer({ bonus_type: 'apy', bonus_amount: null, promo_apy: 4.5 })
+    expect(matchOffer(rate, { ...EMPTY_FILTERS, minBonus: 100 })).toBe('no')
+    expect(estimateNet(rate)).toBeNull()
   })
   it('separates unknown from no', () => {
     const f = { ...EMPTY_FILTERS, noDirectDeposit: true }
@@ -43,6 +60,11 @@ describe('estimates', () => {
   it('subtracts fees for the whole commitment and the cost of idle cash', () => {
     const n = estimateNet(offer({ monthly_fee: 10, required_balance: 10_000, balance_hold_days: 365, qualification_days: 90, payout_days: 0 }))!
     expect(n).toMatchObject({ months: 13, fees: 130, opportunity: 400, net: -230 })
+  })
+  it('works out a yearly return only when money is tied up for a known time', () => {
+    expect(annualizedReturn(offer({ bonus_amount: 200, required_balance: 10_000, balance_hold_days: 73 }))).toBe(10)
+    expect(annualizedReturn(offer({ required_balance: 0 }))).toBeNull()
+    expect(annualizedReturn(offer({ required_balance: 10_000, balance_hold_days: null }))).toBeNull()
   })
   it('gives no dollar estimate for points without a stated value', () => {
     expect(estimateNet(offer({ bonus_type: 'points', bonus_amount: 60000 }))).toBeNull()

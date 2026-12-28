@@ -21,6 +21,8 @@ insert into public.offers (id, slug, institution_id, category_id, name, summary,
     true, 500, 0, null, 0, 60, 30, 0, null, null, true, '{}', true, null, 'soft', 'yes', true, null, current_date - 20, 'https://bank.example.com/old', 'verified', now()),
   ('00000000-0000-4000-9000-000000000007', 'example-draft', '00000000-0000-4000-8000-000000000001', 'personal-checking', 'Unreleased draft offer', '', 'draft', 999, 'cash', false, '[]', null,
     null, null, null, null, null, null, null, null, null, null, null, '{}', null, null, 'unknown', 'unknown', null, null, null, 'https://bank.example.com/draft', 'unverified', null);
+-- One offer in two categories.
+update public.offers set extra_categories = '{personal-checking}' where slug = 'sample-cu-200';
 insert into public.offer_sources (offer_id, institution_id, url, kind) values
   ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000001', 'https://bank.example.com/checking', 'official');
 -- Lets the database call the local edge function, as pg_cron does in production.

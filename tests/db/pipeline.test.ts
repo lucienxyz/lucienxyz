@@ -10,11 +10,12 @@ const pages: Record<string, { status?: number; body?: string }> = {}
 const agents: string[] = []
 type Member = Awaited<ReturnType<typeof member>>
 const extra: Member[] = []
-let server: Server, admin: Member
+let server: Server, admin: Member, second: Member, runs = 0
 
 async function run(job: string) {
   const since = (await service.from('job_runs').select('id').order('id', { ascending: false }).limit(1)).data?.[0]?.id ?? 0
-  const { error } = await admin.db.rpc('admin_run_job', { p_job: job })
+  // Each administrator may start ten jobs in ten minutes, so take turns.
+  const { error } = await (runs++ < 9 ? admin : second).db.rpc('admin_run_job', { p_job: job })
   if (error) throw new Error(error.message)
   for (let i = 0; i < 100; i++) {
     const { data } = await service.from('job_runs').select('*').eq('job', job).gt('id', since).neq('status', 'running').limit(1)
@@ -37,7 +38,7 @@ beforeAll(async () => {
     const p = pages[req.url!] ?? { status: 404 }
     res.writeHead(p.status ?? 200, { 'content-type': 'text/html' }).end(p.body ?? '')
   }).listen(4999, '0.0.0.0')
-  admin = await member('admin')
+  admin = await member('admin'); second = await member('admin')
   // Only this file's pages should be due.
   await service.from('offer_sources').update({ next_check_at: '2099-01-01' }).neq('url', '')
   pages[`/${host}/robots.txt`] = { body: 'User-agent: *\nDisallow: /robots' }
@@ -58,7 +59,7 @@ afterAll(async () => {
   await service.from('offers').delete().in('id', Object.values(ids))
   await service.from('offer_sources').delete().like('url', `https://${host}%`)
   await service.from('review_queue').delete().like('dedupe_key', `%${host}%`)
-  for (const m of [admin, ...extra]) if (m) await service.auth.admin.deleteUser(m.id)
+  for (const m of [admin, second, ...extra]) if (m) await service.auth.admin.deleteUser(m.id)
 })
 
 describe('verification job', () => {
@@ -97,12 +98,25 @@ describe('verification job', () => {
     const { data } = await service.from('verification_checks').select('outcome,http_status').eq('offer_id', ids.robots).limit(1)
     expect(data![0]).toEqual({ outcome: 'blocked', http_status: null })
   })
-  it('flags an ended offer without expiring it by itself', async () => {
+  it('marks an offer whose terms no longer match, without changing the terms', async () => {
+    expect(await get('changed')).toMatchObject({ needs_review: true, bonus_amount: 300 })
+    expect(await get('same')).toMatchObject({ needs_review: false })
+    expect((await queued('changed'))[0].payload).toMatchObject({ facts: { bonuses: [400] } })
+  })
+  it('takes an offer down once its page has been missing three times', async () => {
+    await due()
+    await run('verify')
+    expect((await get('gone')).status).toBe('expired')
+  })
+  it('waits for a second ended notice before taking an offer down', async () => {
     pages[`/${host}/same`] = { body: `<p>This offer has ended.</p>${filler}` }
     await due()
     await run('verify')
     expect((await queued('same')).map((q) => q.kind)).toEqual(['expired'])
-    expect((await get('same')).status).toBe('active')
+    expect(await get('same')).toMatchObject({ status: 'active', needs_review: true })
+    await due()
+    await run('verify')
+    expect((await get('same')).status).toBe('expired')
   })
 })
 
@@ -111,11 +125,42 @@ describe('discovery job', () => {
     pages[`/${host}/promos`] = { body: '<a href="/new-one">Earn a $425 bonus with new checking</a><a href="/same">Earn a $300 bonus with checking</a><a href="/help">Help</a>' }
     await service.from('offer_sources').insert({ url: `https://${host}/promos`, kind: 'discovery', institution_id: BANK })
     const before = (await service.from('offers').select('id', { count: 'exact', head: true })).count
-    expect(await run('discover')).toMatchObject({ status: 'ok', stats: { candidates: 1, queued: 1 } })
+    expect(await run('discover')).toMatchObject({ status: 'ok', stats: { candidates: 2, known: 1, queued: 1 } })
     const { data } = await service.from('review_queue').select('kind,payload').like('dedupe_key', `new:https://${host}%`)
     expect(data).toHaveLength(1)
     expect(data![0]).toMatchObject({ kind: 'new_offer', payload: { amount: 425, url: `https://${host}/new-one`, institution_id: BANK } })
     expect((await service.from('offers').select('id', { count: 'exact', head: true })).count).toBe(before)
+  })
+  it('reads feeds and site maps, and files a changed amount against the listed offer', async () => {
+    pages[`/${host}/feed`] = { body: `<rss><item><title>Example National Bank $950 Business Checking Bonus</title><link>https://${host}/post</link></item><item><title>Example National Bank $300 Checking Bonus</title><link>https://${host}/post2</link></item></rss>` }
+    pages[`/${host}/sitemap.xml`] = { body: `<urlset><url><loc>https://${host}/hidden-bonus</loc></url><url><loc>https://${host}/about</loc></url></urlset>` }
+    pages[`/${host}/hidden-bonus`] = { body: `<h1>Savings bonus</h1><p>Earn a $175 bonus with a new savings account.</p>${filler}` }
+    await service.from('offer_sources').insert([{ url: `https://${host}/feed`, kind: 'feed', collector: 'feed' }, { url: `https://${host}/sitemap.xml`, kind: 'discovery', collector: 'sitemap', institution_id: BANK }])
+    expect(await run('discover')).toMatchObject({ status: 'ok', stats: { checked: 2, raised: 1, known: 1, opened: 1 } })
+    const { data } = await service.from('review_queue').select('kind,offer_id,payload').or(`dedupe_key.like.new:https://${host}/hidden%,dedupe_key.like.moved:%`).order('id')
+    expect(data).toHaveLength(2)
+    expect(data!.find((q) => q.kind === 'changed')).toMatchObject({ offer_id: '00000000-0000-4000-9000-000000000002', payload: { amount: 950, listed: 750 } })
+    expect(data!.find((q) => q.kind === 'new_offer')).toMatchObject({ payload: { amount: 175, category: 'savings' } })
+    await service.from('review_queue').delete().like('dedupe_key', 'moved:%')
+  })
+})
+describe('daily housekeeping', () => {
+  it('expires ended offers and reports overdue checks and likely duplicates', async () => {
+    const base = { institution_id: BANK, category_id: 'personal-checking', bonus_amount: 111, official_url: `https://${host}/twin`, verification: 'verified' as const, status: 'active' as const }
+    const { data, error } = await service.from('offers').insert([
+      { ...base, slug: `crawl-twin-a-${Date.now()}`, name: 'Twin A', last_verified_at: '2026-01-01T00:00:00Z' }, { ...base, slug: `crawl-twin-b-${Date.now()}`, name: 'Twin B', last_verified_at: new Date().toISOString() },
+      { ...base, slug: `crawl-over-${Date.now()}`, name: 'Over', bonus_amount: 112, expires_on: '2026-01-31', last_verified_at: new Date().toISOString() }]).select('id,name')
+    if (error) throw error
+    const id = Object.fromEntries(data.map((d) => [d.name, d.id]))
+    Object.assign(ids, id)
+    await run('maintenance')
+    expect((await service.from('offers').select('status').eq('id', id.Over).single()).data).toEqual({ status: 'expired' })
+    const q = (await service.from('review_queue').select('kind,offer_id').in('offer_id', Object.values(id))).data!
+    expect(q.filter((x) => x.kind === 'duplicate')).toHaveLength(1)
+    expect(q.filter((x) => x.kind === 'stale').map((x) => x.offer_id)).toEqual([id['Twin A']])
+  })
+  it('refuses a category that does not exist', async () => {
+    expect((await service.from('offers').update({ extra_categories: ['nope'] }).eq('id', ids['Twin A'])).error?.code).toBe('23503')
   })
 })
 

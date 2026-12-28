@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkStored, diffFacts, extractFacts, findCandidates, findDates, htmlToText, isPublicHttps, robotsAllows } from '@/supabase/functions/_shared/extract.ts'
+import { checkStored, crawlDelay, diffFacts, extractFacts, findCandidates, findDates, htmlToText, isPublicHttps, robotsAllows } from '@/supabase/functions/_shared/extract.ts'
 
 const page = `<html><head><style>.x{}</style><script>var bonus="$9,999"</script></head><body>
 <h1>Earn a $300 bonus<sup>1</sup></h1><p>Open a new checking account and receive direct deposits totaling $1,000 or more within 90 days.</p>
@@ -16,6 +16,11 @@ describe('reading a promotion page', () => {
   it('flags a changed amount or date', () => {
     expect(checkStored({ bonus_amount: 400, bonus_type: 'cash', expires_on: '2027-03-01' }, facts, text).problems).toHaveLength(2)
     expect(checkStored({ bonus_amount: 30, bonus_type: 'cash', expires_on: null }, facts, text).supported).toBe(false)
+  })
+  it('checks a promotional rate', () => {
+    const t = 'Earn 4.50% APY for six months.'
+    expect(checkStored({ bonus_amount: null, bonus_type: 'apy', promo_apy: 4.5, expires_on: null }, extractFacts(t), t).supported).toBe(true)
+    expect(checkStored({ bonus_amount: null, bonus_type: 'apy', promo_apy: 4.6, expires_on: null }, extractFacts(t), t).supported).toBe(false)
   })
   it('notices an ended offer', () => {
     const ended = extractFacts('This offer has ended. See our other accounts.')
@@ -41,6 +46,11 @@ describe('good manners and safety', () => {
     expect(robotsAllows(r, '/private/offers', 'ChurnLedgerBot')).toBe(true)
     expect(robotsAllows('User-agent: ChurnLedgerBot\nDisallow: /', '/offers', 'ChurnLedgerBot')).toBe(false)
     expect(robotsAllows('User-agent: *\nDisallow: /*.pdf$', '/terms.pdf', 'ChurnLedgerBot')).toBe(false)
+  })
+  it('reads the pause a site asks for', () => {
+    expect(crawlDelay('User-agent: *\nCrawl-delay: 600\n', 'ChurnLedgerBot')).toBe(600)
+    expect(crawlDelay('User-agent: BadBot\nCrawl-delay: 50\n\nUser-agent: *\nDisallow: /x', 'ChurnLedgerBot')).toBe(0)
+    expect(crawlDelay('User-agent: *\nCrawl-delay: 5\n\nUser-agent: ChurnLedgerBot\nCrawl-delay: 20', 'ChurnLedgerBot')).toBe(20)
   })
   it('refuses addresses that are not public https sites', () => {
     for (const u of ['http://bank.com', 'https://localhost/x', 'https://127.0.0.1', 'https://169.254.169.254/latest', 'https://[::1]/', 'https://db.internal', 'https://user@bank.com', 'https://bank.com:8443', 'nope']) expect(isPublicHttps(u), u).toBe(false)

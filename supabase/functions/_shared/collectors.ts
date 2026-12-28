@@ -49,11 +49,11 @@ const links: Collector = (body, url) => ({
 /** One page that describes several offers under headings. */
 const page: Collector = (body, url) => {
   const leads: Lead[] = []
-  for (const m of body.matchAll(/<h([1-4])\b[^>]*>([\s\S]{3,400}?)<\/h\1>([\s\S]{0,1500})/gi)) {
+  for (const m of body.matchAll(/<h([1-4])\b[^>]*>([\s\S]{3,400}?)<\/h\1>/gi)) {
     const title = unescape(m[2]).slice(0, 160)
     if (!/\$\s?\d/.test(title) || !/(bonus|earn|get|receive|reward|cash|offer)/i.test(title)) continue
     const amount = headline(title)
-    if (amount && !leads.some((l) => l.amount === amount && l.title === title)) leads.push({ title, url, amount, category: classify(`${title} ${unescape(m[3]).slice(0, 300)}`) })
+    if (amount && !leads.some((l) => l.amount === amount && l.title === title)) leads.push({ title, url, amount, category: classify(`${title} ${unescape(body.slice(m.index + m[0].length, m.index + m[0].length + 600)).slice(0, 200)}`) })
   }
   return { leads: leads.slice(0, 15), follow: [] }
 }
@@ -104,7 +104,8 @@ export function triage(lead: Lead, institutionId: string | null, offers: KnownOf
   const has = (o: KnownOffer) => lead.amount === null || o.bonus_amount === lead.amount || o.tiers.some((t) => t.amount === lead.amount)
   if (byUrl && has(byUrl)) return { kind: 'known' }
   const product = same.filter((o) => o.category_id === lead.category)
-  if (same.some(has) && (lead.amount !== null || product.length)) return { kind: 'known' }
+  // "Other" means the headline did not say which product, so any match on the amount counts.
+  if ((lead.category === 'other' && lead.amount !== null ? same : product).some(has)) return { kind: 'known' }
   const one = byUrl ?? (product.length === 1 ? product[0] : undefined)
   if (one && lead.amount !== null && one.bonus_amount !== null) return { kind: lead.amount > one.bonus_amount ? 'raised' : 'lowered', offer: one }
   return { kind: 'new' }

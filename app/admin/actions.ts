@@ -15,6 +15,7 @@ async function staff(role: 'admin' | 'moderator') {
 }
 const empty = (v: unknown) => v === '' || v === null || v === undefined ? null : typeof v === 'string' ? v.trim() : v
 const num = z.preprocess(empty, z.coerce.number().min(0).max(100_000_000).nullable())
+const rate = z.preprocess(empty, z.coerce.number().min(0).max(100).nullable())
 const int = z.preprocess(empty, z.coerce.number().int().min(0).max(1100).nullable())
 const text = (max = 2000) => z.preprocess(empty, z.string().max(max).nullable())
 const date = z.preprocess(empty, z.iso.date().nullable())
@@ -31,7 +32,7 @@ const refresh = (...tags: string[]) => { tags.forEach((t) => updateTag(t)); reva
 const TIER = /^\s*\$?([\d,.]+)\s*[:|-]\s*(.+)$/
 const offerSchema = z.object({
   slug: z.preprocess(empty, slug.nullable()), institution_id: z.uuid(), category_id: z.string().min(1), name: z.string().trim().min(3).max(160), summary: z.string().trim().max(600),
-  status: z.enum(['draft', 'active', 'expired', 'archived']), bonus_amount: num, bonus_type: z.enum(['cash', 'points', 'miles', 'stock', 'crypto', 'match', 'statement_credit']), bonus_is_up_to: flag, bonus_cash_value: num,
+  status: z.enum(['draft', 'active', 'expired', 'archived']), bonus_amount: num, bonus_type: z.enum(['cash', 'points', 'miles', 'stock', 'crypto', 'match', 'statement_credit', 'apy']), bonus_is_up_to: flag, bonus_cash_value: num, bonus_min: num, promo_apy: rate, standard_apy: rate, apy_note: text(), access: z.enum(['public', 'targeted', 'referral']), membership_note: text(), household_note: text(), discovery_url: z.union([https, z.null()]).catch(null),
   tiers: z.string().transform((s, ctx) => s.split('\n').filter((l) => l.trim()).map((l) => {
     const m = l.match(TIER); const amount = m ? Number(m[1].replace(/,/g, '')) : NaN
     if (!m || !Number.isFinite(amount)) { ctx.addIssue({ code: 'custom', message: 'tier' }); return { amount: 0, requirement: '' } }
@@ -52,7 +53,8 @@ export async function saveOffer(id: string | null, _: FormState, form: FormData)
   const { reported_fields, confirmed_fields, slug: given, ...v } = p.data
   if (v.status === 'active' && v.verification === 'unverified') return { error: 'Confirm the terms and set the verification level before publishing.' }
   if (v.nationwide && v.states.length) return { error: 'Choose nationwide or a list of states, not both.' }
-  const row: TablesInsert<'offers'> = { ...v, field_status: { ...reported_fields, ...confirmed_fields }, slug: given ?? slugify(`${v.name}-${v.bonus_amount ?? ''}`), ...(form.get('verified_now') === 'on' ? { last_verified_at: new Date().toISOString(), link_ok: true } : {}) }
+  if (v.bonus_type === 'apy' && v.promo_apy === null) return { error: 'Enter the promotional rate.' }
+  const row: TablesInsert<'offers'> = { ...v, extra_categories: form.getAll('extra_categories').map(String).filter((c) => c !== v.category_id), needs_review: false, field_status: { ...reported_fields, ...confirmed_fields }, slug: given ?? slugify(`${v.name}-${v.bonus_amount ?? ''}`), ...(form.get('verified_now') === 'on' ? { last_verified_at: new Date().toISOString(), link_ok: true } : {}) }
   const { data, error } = id ? await db.from('offers').update(row).eq('id', id).select('id,official_url,institution_id').single() : await db.from('offers').insert(row).select('id,official_url,institution_id').single()
   if (error) return dbError(error)
   // Keep the page under automatic checks. If the address changed, retire the old one.
@@ -83,7 +85,7 @@ export async function reviewQueueItem(id: number, decision: 'approved' | 'reject
 export async function confirmTerms(id: number, offerId: string) {
   const { viewer, db } = await staff('admin')
   const now = new Date().toISOString()
-  const { error } = await db.from('offers').update({ last_verified_at: now, link_ok: true }).eq('id', offerId)
+  const { error } = await db.from('offers').update({ last_verified_at: now, link_ok: true, needs_review: false }).eq('id', offerId)
   if (error) throw new Error(error.message)
   await db.from('review_queue').update({ status: 'rejected', reviewed_by: viewer.id, reviewed_at: now }).eq('id', id)
   refresh('offers')
@@ -157,9 +159,9 @@ export async function deactivate(table: 'affiliate_links' | 'sponsored_placement
 }
 export async function addSource(_: FormState, form: FormData): Promise<FormState> {
   const { db } = await staff('admin')
-  const p = z.object({ url: https, institution_id: z.uuid(), label: text(120), interval_hours: z.coerce.number().int().min(6).max(720) }).safeParse(Object.fromEntries(form))
+  const p = z.object({ url: https, institution_id: z.preprocess(empty, z.uuid().nullable()), label: text(120), interval_hours: z.coerce.number().int().min(6).max(720), collector: z.enum(['links', 'page', 'feed', 'sitemap']) }).safeParse(Object.fromEntries(form))
   if (!p.success) return fail(p.error)
-  const { error } = await db.from('offer_sources').insert({ ...p.data, kind: 'discovery' })
+  const { error } = await db.from('offer_sources').insert({ ...p.data, kind: p.data.collector === 'feed' ? 'feed' : 'discovery' })
   if (error) return dbError(error)
   revalidatePath('/admin/jobs')
   return { ok: 'Added' }
@@ -167,6 +169,14 @@ export async function addSource(_: FormState, form: FormData): Promise<FormState
 export async function toggleSource(id: string, active: boolean) {
   const { db } = await staff('admin')
   await db.from('offer_sources').update({ active, ...(active ? { consecutive_failures: 0, next_check_at: new Date().toISOString() } : {}) }).eq('id', id)
+  revalidatePath('/admin', 'layout')
+}
+/** Puts one page at the front of the line and starts the matching job. */
+export async function checkNow(id: string, job: 'verify' | 'discover') {
+  const { db } = await staff('admin')
+  const { error } = await db.from('offer_sources').update({ active: true, next_check_at: '2000-01-01T00:00:00Z' }).eq('id', id)
+  if (error) throw new Error(error.message)
+  await runJob(job)
   revalidatePath('/admin', 'layout')
 }
 export async function runJob(job: string) {

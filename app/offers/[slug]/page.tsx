@@ -8,7 +8,7 @@ import { getActiveOffers, getExperiences, getOffer, getOfferHistory, getOutbound
 import { SITE_URL } from '@/lib/env'
 import { reportedOnly, availability, checklist, eligibilityFacts, feeFacts, headline, requirementFacts } from '@/lib/facts'
 import { bonusText, money, shortDate } from '@/lib/format'
-import { annualizedReturn, categoriesOf, estimateNet, requiredFunds } from '@/supabase/functions/_shared/offers.ts'
+import { annualizedReturn, categoriesOf, estimateNet, feesKnown, requiredFunds } from '@/supabase/functions/_shared/offers.ts'
 
 export const revalidate = 300
 // The most valuable offers are built ahead of time. The rest are built on their first visit, then cached.
@@ -75,7 +75,7 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
                 {yearly !== null && <div className="line mt-1"><dt>Yearly return on money held</dt><dd>{yearly.toLocaleString('en-US')}%</dd></div>}
               </dl>
             )}
-            <p className="mt-3 text-[0.8125rem] text-muted">An estimate before tax, not a promise. {(o.monthly_fee === null) && 'The monthly fee is unknown and not included. '}{yearly !== null && `The yearly return is the bonus less fees on ${money(requiredFunds(o))} held ${o.balance_hold_days} days, without other interest. `}<Link href={`/calculator?offer=${o.slug}`} className="link">Adjust the numbers</Link></p>
+            <p className="mt-3 text-[0.8125rem] text-muted">An estimate before tax, not a promise. {!feesKnown(o) && 'A fee is unknown and not included. '}{yearly !== null && `The yearly return is the bonus less fees on ${money(requiredFunds(o))} held ${o.balance_hold_days} days, without other interest. `}<Link href={`/calculator?offer=${o.slug}`} className="link">Adjust the numbers</Link></p>
             <div className="mt-4 grid gap-2">
               {!ended && <OpenAccount slug={o.slug} id={o.id} affiliate={!!link} label="Open account" />}
               {link && <p className="text-[0.8125rem] text-muted">We may earn a commission if you use this link. It does not affect rankings. <Link href="/disclosures" className="link">Disclosure</Link></p>}

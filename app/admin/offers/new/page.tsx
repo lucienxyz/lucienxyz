@@ -12,8 +12,8 @@ export default async function Page({ searchParams }: PageProps<'/admin/offers/ne
   let offer: Partial<Tables<'offers'>> = {}, from = ''
   if (queueId) {
     const { data } = await db.from('review_queue').select('title,payload').eq('id', Number(queueId)).single()
-    const p = (data?.payload ?? {}) as { url?: string; amount?: number; institution_id?: string }
-    offer = { name: data?.title, official_url: p.url, bonus_amount: p.amount ?? null, institution_id: p.institution_id }; from = 'an automatic discovery'
+    const p = (data?.payload ?? {}) as { url?: string; amount?: number; institution_id?: string; category?: string; secondhand?: boolean; found_on?: string }
+    offer = { name: data?.title, official_url: p.secondhand ? undefined : p.url, discovery_url: p.url, bonus_amount: p.amount ?? null, institution_id: p.institution_id, category_id: p.category }; from = 'an automatic discovery'
   } else if (submissionId) {
     const { data: s } = await db.from('submissions').select('*').eq('id', Number(submissionId)).single()
     if (s) { offer = { name: s.offer_name, official_url: s.url.startsWith('https://') ? s.url : undefined, bonus_amount: s.bonus_amount, expires_on: s.expires_on, category_id: s.category_id ?? undefined, institution_id: opts.institutions.find((i) => i.name.toLowerCase() === s.institution_name.toLowerCase())?.id }; from = `a member who named ${s.institution_name}` }
