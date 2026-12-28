@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Offer } from '@/lib/data'
+import type { ListOffer as Offer } from '@/lib/shape'
 import { sortOffers } from '@/supabase/functions/_shared/offers.ts'
 import { OfferCard, SavedProvider } from './offer-card'
 import { Crumbs, Empty } from './ui'

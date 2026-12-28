@@ -112,7 +112,7 @@ export function diffFacts(before: PageFacts, after: PageFacts): FactChange[] {
     .map((k) => ({ field: label[k]!, before: before[k], after: after[k] }))
 }
 
-export interface StoredTerms { bonus_amount: number | null; bonus_type: string; expires_on: string | null }
+export interface StoredTerms { bonus_amount: number | null; bonus_type: string; expires_on: string | null; promo_apy?: number | null }
 
 /** Checks the stored headline terms against the page. `supported` must be true to refresh a verification date. */
 export function checkStored(stored: StoredTerms, facts: PageFacts, text: string): { supported: boolean; problems: string[] } {
@@ -124,6 +124,10 @@ export function checkStored(stored: StoredTerms, facts: PageFacts, text: string)
     const comma = n.toLocaleString('en-US')
     const amount = new RegExp(`(?<![\\d,.])(${plain.replace('.', '\\.')}|${comma.replace('.', '\\.')})(?![\\d]|,\\d|\\.\\d)`)
     if (!amount.test(text)) problems.push(`The listed bonus (${comma}) was not found on the page.`)
+  }
+  if (stored.bonus_type === 'apy' && stored.promo_apy != null) {
+    const rate = String(stored.promo_apy).replace('.', '\\.')
+    if (!new RegExp(`(?<![\\d.])${rate}0*\\s?%`).test(text)) problems.push(`The listed rate (${stored.promo_apy}%) was not found on the page.`)
   }
   if (stored.expires_on && !findDates(text).includes(stored.expires_on)) {
     problems.push(`The listed expiration date (${stored.expires_on}) was not found on the page.`)
@@ -184,6 +188,27 @@ export function robotsAllows(robots: string, path: string, agent: string): boole
     if (re.test(path) && (r.path.length > best.len || (r.path.length === best.len && r.allow))) best = { len: r.path.length, allow: r.allow }
   }
   return best.allow
+}
+
+/** Seconds a site asks automated visitors to wait between requests. */
+export function crawlDelay(robots: string, agent: string): number {
+  let applies = false, own = false, general = 0, specific: number | null = null, reading = false
+  for (const line of robots.split(/\r?\n/)) {
+    const m = line.replace(/#.*/, '').match(/^\s*([a-z-]+)\s*:\s*(.*?)\s*$/i)
+    if (!m) continue
+    const key = m[1].toLowerCase()
+    if (key === 'user-agent') {
+      if (!reading) { applies = false; own = false }
+      reading = true
+      if (m[2] === '*') applies = true
+      else if (agent.toLowerCase().includes(m[2].toLowerCase())) own = true
+    } else {
+      reading = false
+      const n = Number(m[2])
+      if (key === 'crawl-delay' && Number.isFinite(n) && n > 0) { if (own) specific = n; else if (applies) general = n }
+    }
+  }
+  return Math.min(86_400, specific ?? general)
 }
 
 /** Rejects anything that is not a public https host. */

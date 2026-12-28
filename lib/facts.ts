@@ -1,4 +1,4 @@
-import type { Offer } from '@/lib/data'
+import type { Offer } from '@/lib/shape'
 import { bonusText, money, shortDate } from '@/lib/format'
 
 export type FactStatus = 'confirmed' | 'reported' | 'unknown'
@@ -29,6 +29,8 @@ export const directDeposit = (o: Pick<Offer, 'direct_deposit_required' | 'direct
 
 export const requirementFacts = (o: Offer) => build(o, [
   ['direct_deposit_required', 'Direct deposit', directDeposit(o), o.direct_deposit_note],
+  ...(o.promo_apy !== null ? [['promo_apy', 'Promotional rate', `${o.promo_apy.toFixed(2)}% APY`, o.apy_note] as Part, ['standard_apy', 'Rate after the promotion', o.standard_apy === null ? null : `${o.standard_apy.toFixed(2)}% APY`] as Part] : []),
+  ...(o.bonus_min !== null && o.bonus_is_up_to ? [['bonus_min', 'Smallest bonus if you qualify', bonusText({ ...o, bonus_amount: o.bonus_min, bonus_is_up_to: false })] as Part] : []),
   ['min_opening_deposit', 'Opening deposit', dollars(o.min_opening_deposit)],
   ['required_balance', 'Balance to hold', dollars(o.required_balance), o.required_balance && o.balance_hold_days ? `Hold for ${o.balance_hold_days} days` : null],
   ...(o.spend_amount !== null ? [['spend_amount', 'Spending', dollars(o.spend_amount)] as Part] : []),
@@ -45,8 +47,11 @@ export const feeFacts = (o: Offer) => build(o, [
 ])
 export const eligibilityFacts = (o: Offer) => build(o, [
   ['nationwide', 'Available in', o.nationwide ? 'Nationwide' : o.states.length ? o.states.join(', ') : null, o.geo_note],
+  ['access', 'Who can use it', { public: 'Anyone who qualifies', targeted: 'Customers the institution selects', referral: 'People an existing customer refers' }[o.access] ?? null],
+  ...(o.membership_note ? [['membership_note', 'Membership', o.membership_note] as Part] : []),
   ['new_customer_only', 'New customers only', yesNo(o.new_customer_only), o.eligibility_note],
   ['previous_bonus_note', 'If you had a bonus before', o.previous_bonus_note],
+  ...(o.household_note ? [['household_note', 'Household limit', o.household_note] as Part] : []),
   ['online_opening', 'Open online', yesNo(o.online_opening)],
   ['inquiry', 'Credit check', o.inquiry === 'unknown' ? null : { none: 'None', soft: 'Soft inquiry', hard: 'Hard inquiry' }[o.inquiry]],
   ['chexsystems', 'ChexSystems', o.chexsystems === 'unknown' ? null : o.chexsystems === 'yes' ? 'Checked' : 'Not checked', o.chex_note],

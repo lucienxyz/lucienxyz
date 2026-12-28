@@ -1,26 +1,15 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import type { Tables } from '@/lib/database.types'
-import type { OfferCore, OfferTier } from '@/supabase/functions/_shared/offers.ts'
+import { LIST_SELECT, OFFER_SELECT, shapeOffer, type ListOffer, type Offer } from '@/lib/shape'
+import { allRows } from '@/supabase/functions/_shared/pages.ts'
 import { supabasePublic } from '@/lib/supabase/server'
 
 export type Category = Tables<'categories'>
 export type Institution = Tables<'institutions'>
 export type Article = Tables<'articles'>
 
-type Row = Tables<'offers'>
-export interface Offer extends Omit<Row, 'tiers' | 'field_status'>, OfferCore {
-  bonus_type: Row['bonus_type']
-  status: Row['status']
-  inquiry: Row['inquiry']
-  tiers: OfferTier[]
-  field_status: Record<string, 'confirmed' | 'reported'>
-  institution_slug: string
-  brand_color: string | null
-  logo_url: string | null
-  category_name: string
-  sponsored: string | null
-}
+export type { ListOffer, Offer }
 
 /** Thrown database errors keep the last good cached page instead of caching an empty one. */
 export function must<T>(r: { data: T; error: { message: string } | null }): NonNullable<T> {
@@ -29,31 +18,15 @@ export function must<T>(r: { data: T; error: { message: string } | null }): NonN
 }
 const opts = (tag: string) => ({ tags: [tag], revalidate: 300 })
 
-const SELECT = '*, institutions!inner(slug,name,brand_color,logo_url), categories!inner(name,is_business), sponsored_placements(sponsor,starts_on,ends_on,active)'
-type Joined = Row & {
-  institutions: { slug: string; name: string; brand_color: string | null; logo_url: string | null }
-  categories: { name: string; is_business: boolean }
-  sponsored_placements: { sponsor: string; starts_on: string; ends_on: string; active: boolean }[]
-}
-function shape({ institutions: i, categories: c, sponsored_placements: s, ...o }: Joined): Offer {
-  const now = new Date().toISOString().slice(0, 10)
-  return {
-    ...o, tiers: o.tiers as unknown as OfferTier[], field_status: o.field_status as Offer['field_status'],
-    institution_slug: i.slug, institution_name: i.name, brand_color: i.brand_color, logo_url: i.logo_url,
-    category_name: c.name, is_business: c.is_business,
-    sponsored: s.find((x) => x.active && x.starts_on <= now && x.ends_on >= now)?.sponsor ?? null,
-  }
-}
-
-export const getActiveOffers = unstable_cache(async (): Promise<Offer[]> => {
-  const rows = must(await supabasePublic().from('offers').select(SELECT).eq('status', 'active').order('bonus_amount', { ascending: false }).limit(1000))
-  return (rows as unknown as Joined[]).map(shape)
-}, ['active-offers'], opts('offers'))
+/** Every active offer, trimmed to what lists, filters and cards need. Notes and tiers load with the offer page. */
+export const getActiveOffers = unstable_cache(async (): Promise<ListOffer[]> =>
+  (await allRows((a, b) => supabasePublic().from('offers').select(LIST_SELECT).eq('status', 'active').order('bonus_amount', { ascending: false, nullsFirst: false }).order('id').range(a, b)))
+    .map((r) => shapeOffer(r as never) as ListOffer), ['active-offers'], opts('offers'))
 
 export const getOffer = unstable_cache(async (slug: string): Promise<Offer | null> => {
-  const row = await supabasePublic().from('offers').select(SELECT).eq('slug', slug).in('status', ['active', 'expired']).maybeSingle()
+  const row = await supabasePublic().from('offers').select(OFFER_SELECT).eq('slug', slug).in('status', ['active', 'expired']).maybeSingle()
   if (row.error) throw new Error(row.error.message)
-  return row.data ? shape(row.data as unknown as Joined) : null
+  return row.data ? shapeOffer(row.data as never) : null
 }, ['offer'], opts('offers'))
 
 export const getOfferHistory = unstable_cache(async (offerId: string) =>

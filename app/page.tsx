@@ -2,10 +2,10 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { OfferCard, SavedProvider } from '@/components/offer-card'
 import { JsonLd, Monogram } from '@/components/ui'
-import { getActiveOffers, getArticles, getCategories, type Offer } from '@/lib/data'
+import { getActiveOffers, getArticles, getCategories, type ListOffer as Offer } from '@/lib/data'
 import { SITE_URL } from '@/lib/env'
 import { bonusText, money, shortDate, today } from '@/lib/format'
-import { estimateNet, sortOffers } from '@/supabase/functions/_shared/offers.ts'
+import { categoriesOf, estimateNet, sortOffers } from '@/supabase/functions/_shared/offers.ts'
 
 export const revalidate = 300
 export const metadata = { alternates: { canonical: '/' } }
@@ -36,7 +36,7 @@ export default async function Home() {
   const checking = offers.filter((o) => o.category_id === 'personal-checking')
   const top = sortOffers(checking.filter((o) => o.verification === 'verified').length >= 3 ? checking.filter((o) => o.verification === 'verified') : checking, 'net')
   const ending = sortOffers(offers.filter((o) => o.expires_on && o.expires_on >= today()), 'expiring').slice(0, 5)
-  const count = (id: string) => offers.filter((o) => o.category_id === id).length
+  const count = (id: string) => offers.filter((o) => categoriesOf(o).includes(id)).length
   const hero = top.find((o) => (o.monthly_fee ?? 0) > 0) ?? top[0] ?? offers[0]
   return (
     <SavedProvider>

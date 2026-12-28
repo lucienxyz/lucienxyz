@@ -6,7 +6,7 @@ import { Bookmark, BookmarkCheck, Scale } from 'lucide-react'
 import { compareStore, hasSession } from '@/lib/client'
 import { reportedOnly, availability, directDeposit } from '@/lib/facts'
 import { bonusText, daysUntil, money, shortDate } from '@/lib/format'
-import type { Offer } from '@/lib/data'
+import type { ListOffer as Offer } from '@/lib/shape'
 import { effortLabel, estimateNet, requiredFunds } from '@/supabase/functions/_shared/offers.ts'
 import { Monogram } from './ui'
 
@@ -75,6 +75,13 @@ export function BonusFigure({ offer: o }: { offer: Offer }) {
   return <>{o.bonus_is_up_to && <span className="mr-1 text-[0.45em] font-semibold tracking-normal">Up to </span>}{text}</>
 }
 
+/** Marks offers that need an invitation, and offers whose official page no longer shows the listed terms. */
+export const AccessTag = ({ offer: o }: { offer: Pick<Offer, 'access' | 'needs_review'> }) => <>
+  {o.access === 'targeted' && <span className="tag tag-warn">Selected customers only</span>}
+  {o.access === 'referral' && <span className="tag tag-warn">Needs a referral</span>}
+  {o.needs_review && <span className="tag tag-warn">Terms may have changed</span>}
+</>
+
 const funds = (o: Offer) => { const f = requiredFunds(o); return f === null ? 'Unknown' : f === 0 ? 'None' : money(f) }
 const verified = (o: Offer) => `${o.verification === 'verified' ? 'Verified' : reportedOnly(o) ? 'Reported' : 'Partly verified'} ${shortDate(o.last_verified_at, false)}`
 
@@ -100,7 +107,7 @@ export function OfferCard({ offer: o }: { offer: Offer }) {
         <div className="line"><dt>Time to qualify</dt><dd>{o.qualification_days === null ? 'Unknown' : `${o.qualification_days} days`}</dd></div>
         <div className="line"><dt>Available in</dt><dd>{availability(o) ?? 'Unknown'}</dd></div>
       </dl>
-      <div className="mt-3 flex flex-wrap gap-1.5"><Expiry date={o.expires_on} /><EffortTag offer={o} /></div>
+      <div className="mt-3 flex flex-wrap gap-1.5"><Expiry date={o.expires_on} /><EffortTag offer={o} /><AccessTag offer={o} /></div>
       <div className="mt-auto flex items-center justify-between gap-2 pt-3">
         <span className={`text-[0.8125rem] ${o.verification === 'verified' ? 'text-muted' : 'text-warn'}`}>{verified(o)}</span>
         <span className="relative z-10 -mr-2 -mb-2 flex items-center"><SaveButton id={o.id} name={o.name} /><CompareButton id={o.id} name={o.name} /></span>
@@ -120,7 +127,7 @@ export function OfferTable({ offers }: { offers: Offer[] }) {
             const net = estimateNet(o)
             return (
               <tr key={o.id} className="hover:bg-sunken/60">
-                <td><Link href={`/offers/${o.slug}`} className="font-semibold hover:underline">{o.name}</Link><span className="block text-[0.8125rem] text-muted">{o.institution_name}{o.sponsored ? ' (sponsored)' : ''}</span></td>
+                <td><Link href={`/offers/${o.slug}`} className="font-semibold hover:underline">{o.name}</Link><span className="block text-[0.8125rem] text-muted">{o.institution_name}{o.sponsored ? ' (sponsored)' : ''}{o.access === 'referral' ? ', needs a referral' : o.access === 'targeted' ? ', selected customers only' : ''}</span></td>
                 <td className="num font-bold text-brand">{bonusText(o)}</td><td className="num">{net ? money(Math.round(net.net)) : 'n/a'}{net && o.monthly_fee === null && <span className="block text-[0.8125rem] text-muted">before fees</span>}</td>
                 <td className="num">{directDeposit(o) ?? 'Unknown'}</td><td className="num">{funds(o)}</td>
                 <td>{availability(o) ?? 'Unknown'}</td><td className="whitespace-nowrap">{o.expires_on ? shortDate(o.expires_on) : 'Not listed'}</td>

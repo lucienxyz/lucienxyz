@@ -1,8 +1,9 @@
 // Scheduled jobs: verify, discover, notify, email. Called by pg_cron with a vault-held secret.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import {
-  checkStored, diffFacts, extractFacts, findCandidates, htmlToText, isPublicHttps, robotsAllows, type PageFacts,
+  checkStored, crawlDelay, diffFacts, extractFacts, htmlToText, isPublicHttps, robotsAllows, type PageFacts,
 } from '../_shared/extract.ts'
+import { classify, COLLECTORS, institutionIn, triage, type KnownOffer, type Lead } from '../_shared/collectors.ts'
 import { buildNotifications, renderDigest, type UserContext } from '../_shared/notify.ts'
 import type { OfferCore } from '../_shared/offers.ts'
 import { allRows } from '../_shared/pages.ts'
@@ -61,11 +62,15 @@ async function politeFetch(url: string, headers: Record<string, string> = {}): P
 class Crawler {
   private robots = new Map<string, string>()
   private last = new Map<string, number>()
+  private pages = new Map<string, number>()
+  private delay(host: string) { return FIXTURES ? HOST_DELAY_MS : Math.max(HOST_DELAY_MS, crawlDelay(this.robots.get(host) ?? '', AGENT) * 1000) }
   private async wait(host: string) {
-    const since = Date.now() - (this.last.get(host) ?? 0)
-    if (since < HOST_DELAY_MS) await sleep(HOST_DELAY_MS - since)
+    const since = Date.now() - (this.last.get(host) ?? 0), pause = Math.min(this.delay(host), 15_000)
+    if (since < pause) await sleep(pause - since)
     this.last.set(host, Date.now())
   }
+  /** A site that asks for a longer pause than a run can wait gets one page per run; the rest stay due. */
+  spent(raw: string) { const h = new URL(raw).host; return this.delay(h) > 15_000 && (this.pages.get(h) ?? 0) > 0 }
   async allowed(raw: string): Promise<boolean> {
     const u = new URL(raw)
     if (!this.robots.has(u.host)) {
@@ -77,15 +82,22 @@ class Crawler {
     return robotsAllows(this.robots.get(u.host)!, u.pathname + u.search, AGENT)
   }
   async get(raw: string, headers?: Record<string, string>) {
-    await this.wait(new URL(raw).host)
+    const host = new URL(raw).host
+    await this.wait(host)
+    this.pages.set(host, (this.pages.get(host) ?? 0) + 1)
+    // One retry for a dropped connection or a server hiccup. Refusals are never retried.
+    const first = await politeFetch(raw, headers).catch((e) => e as Error)
+    if (!(first instanceof Error) && first.status < 500) return first
+    if (this.spent(raw)) { if (first instanceof Error) throw first; return first }
+    await sleep(HOST_DELAY_MS)
     return politeFetch(raw, headers)
   }
 }
 
 interface Source {
   id: string; offer_id: string | null; institution_id: string | null; url: string; kind: string; interval_hours: number
-  etag: string | null; last_modified: string | null; facts: PageFacts | null; consecutive_failures: number
-  offers: { id: string; name: string; status: string; bonus_amount: number | null; bonus_type: string; expires_on: string | null; verification: string } | null
+  etag: string | null; last_modified: string | null; facts: PageFacts | null; consecutive_failures: number; collector: string; seen: string[]
+  offers: { id: string; name: string; status: string; bonus_amount: number | null; bonus_type: string; promo_apy: number | null; expires_on: string | null; verification: string } | null
 }
 
 async function queue(row: Record<string, unknown>, stats: Stats) {
@@ -96,7 +108,7 @@ async function queue(row: Record<string, unknown>, stats: Stats) {
 
 async function dueSources(kinds: string[], limit: number): Promise<Source[]> {
   return must(await db.from('offer_sources')
-    .select('*, offers(id,name,status,bonus_amount,bonus_type,expires_on,verification)')
+    .select('*, offers(id,name,status,bonus_amount,bonus_type,promo_apy,expires_on,verification)')
     .eq('active', true).in('kind', kinds).lte('next_check_at', new Date().toISOString())
     .order('next_check_at').limit(limit)) as unknown as Source[]
 }
@@ -104,8 +116,8 @@ async function dueSources(kinds: string[], limit: number): Promise<Source[]> {
 async function record(s: Source, runId: number, outcome: string, http: number | null, findings: unknown, patch: Record<string, unknown> = {}) {
   const failed = ['broken', 'error', 'blocked'].includes(outcome)
   const failures = failed ? s.consecutive_failures + 1 : 0
-  // Back off on failure: 1x, 2x, 4x the interval, up to 30 days.
-  const hours = Math.min(720, s.interval_hours * 2 ** Math.min(failures, 5))
+  // Look again at a missing page within hours. Otherwise back off: 2x, 4x the interval, up to 30 days.
+  const hours = outcome === 'broken' && failures < 3 ? 12 : Math.min(720, s.interval_hours * 2 ** Math.min(failures, 5))
   must(await db.from('offer_sources').update({
     last_checked_at: new Date().toISOString(), next_check_at: new Date(Date.now() + hours * 3_600_000).toISOString(),
     last_http_status: http, last_outcome: outcome, consecutive_failures: failures, ...patch,
@@ -150,7 +162,10 @@ async function verifyOne(s: Source, crawler: Crawler, runId: number, stats: Stat
     await record(s, runId, 'broken', page.status, {})
     // Require two failures in a row so a brief outage does not raise a flag.
     if (s.offers && s.consecutive_failures + 1 >= 2) {
-      must(await db.from('offers').update({ link_ok: false }).eq('id', s.offers.id).select('id'))
+      // Two misses raise a flag. A third, for a page that is plainly gone, takes the offer down.
+      const gone = [404, 410].includes(page.status) && s.consecutive_failures + 1 >= 3
+      must(await db.from('offers').update({ link_ok: false, needs_review: true, ...(gone ? { status: 'expired' } : {}) }).eq('id', s.offers.id).select('id'))
+      if (gone) bump(stats, 'taken_down')
       await queue({ kind: 'broken_link', offer_id: s.offer_id, source_id: s.id, title: `Broken link: ${s.offers.name}`,
         payload: { url: s.url, http_status: page.status }, dedupe_key: `broken:${s.id}:${day.slice(0, 7)}` }, stats)
     }
@@ -172,13 +187,21 @@ async function verifyOne(s: Source, crawler: Crawler, runId: number, stats: Stat
   bump(stats, outcome)
   await record(s, runId, outcome, page.status, { supported: check.supported, problems: check.problems, changes, facts, redirected_to: redirected ? page.finalUrl : null }, patch)
   if (!s.offers) return
-  must(await db.from('offers').update({ link_ok: true }).eq('id', s.offers.id).select('id'))
-  if (outcome === 'unchanged') return refresh(s.offers)
+  // Takes an offer down only when two readings in a row say it ended and its reward is no longer on the page.
+  const over = facts.ended && s.facts?.ended === true && check.problems.length > 1
+  if (over) bump(stats, 'taken_down')
+  must(await db.from('offers').update({ link_ok: true, needs_review: !check.supported, ...(over ? { status: 'expired' } : {}) }).eq('id', s.offers.id).select('id'))
+  if (check.supported) await refresh(s.offers)
+  if (outcome === 'unchanged') return
+  // Say which way the reward moved when the listed one is gone and the page shows another.
+  const listed = s.offers.bonus_amount, shown = facts.bonuses.filter((n) => n >= 20)
+  const move = listed !== null && check.problems.some((p) => p.includes('listed bonus')) && shown.length ? Math.max(...shown) - listed : 0
+  if (move) bump(stats, move > 0 ? 'raised' : 'lowered')
   const signature = JSON.stringify([check.problems, facts])
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(signature)))].slice(0, 8)
     .map((b) => b.toString(16).padStart(2, '0')).join('')
   await queue({ kind: facts.ended ? 'expired' : 'changed', offer_id: s.offer_id, source_id: s.id,
-    title: `${facts.ended ? 'May have ended' : 'Terms may have changed'}: ${s.offers.name}`,
+    title: `${facts.ended ? 'May have ended' : move > 0 ? 'Bonus may have gone up' : move < 0 ? 'Bonus may have gone down' : 'Terms may have changed'}: ${s.offers.name}`,
     payload: { url: s.url, problems: check.problems, changes, facts, redirected_to: redirected ? page.finalUrl : null },
     dedupe_key: `changed:${s.id}:${digest}` }, stats)
 }
@@ -186,16 +209,16 @@ async function verifyOne(s: Source, crawler: Crawler, runId: number, stats: Stat
 /** Extends the verification date only for offers a person already confirmed. */
 async function refresh(o: NonNullable<Source['offers']>) {
   if (o.verification !== 'verified' || o.status !== 'active') return
-  must(await db.from('offers').update({ last_verified_at: new Date().toISOString(), link_ok: true }).eq('id', o.id).select('id'))
+  must(await db.from('offers').update({ last_verified_at: new Date().toISOString(), link_ok: true, needs_review: false }).eq('id', o.id).select('id'))
 }
 
-async function forEachHost(sources: Source[], stats: Stats, work: (s: Source) => Promise<unknown>) {
+async function forEachHost(sources: Source[], crawler: Crawler, stats: Stats, work: (s: Source) => Promise<unknown>) {
   const hosts = Map.groupBy(sources, (s) => new URL(s.url).host)
   const deadline = Date.now() + 110_000
   // Different hosts run side by side; requests to one host stay sequential and spaced out.
   await Promise.all([...hosts.values()].map(async (list) => {
     for (const s of list) {
-      if (Date.now() > deadline) { bump(stats, 'deferred'); continue }
+      if (Date.now() > deadline || crawler.spent(s.url)) { bump(stats, 'deferred'); continue }
       try { await work(s) } catch (e) {
         bump(stats, 'errors')
         await logError(`crawl:${s.kind}`, e, { url: s.url })
@@ -206,8 +229,8 @@ async function forEachHost(sources: Source[], stats: Stats, work: (s: Source) =>
 
 async function verify(runId: number, stats: Stats) {
   const crawler = new Crawler()
-  const sources = (await dueSources(['official', 'terms'], 24)).filter((s) => s.offers?.status === 'active')
-  await forEachHost(sources, stats, async (s) => {
+  const sources = (await dueSources(['official', 'terms'], 20)).filter((s) => s.offers?.status === 'active')
+  await forEachHost(sources, crawler, stats, async (s) => {
     bump(stats, 'checked')
     try { await verifyOne(s, crawler, runId, stats) } catch (e) {
       await record(s, runId, 'error', null, { message: String(e).slice(0, 300) })
@@ -218,33 +241,74 @@ async function verify(runId: number, stats: Stats) {
 
 async function discover(runId: number, stats: Stats) {
   const crawler = new Crawler()
-  const known = new Set((await allRows((a, b) => db.from('offers').select('official_url').order('id').range(a, b)) as { official_url: string }[])
-    .map((o) => { const u = new URL(o.official_url); return u.origin + u.pathname }))
-  await forEachHost(await dueSources(['discovery', 'feed'], 20), stats, async (s) => {
+  const institutions = await allRows((a, b) => db.from('institutions').select('id,name').order('id').range(a, b)) as { id: string; name: string }[]
+  const names = new Map(institutions.map((i) => [i.id, i.name]))
+  const offers = (await allRows((a, b) => db.from('offers').select('id,name,institution_id,bonus_amount,tiers,category_id,official_url').eq('status', 'active').order('id').range(a, b)) as unknown as KnownOffer[])
+    .map((o) => ({ ...o, institution_name: names.get(o.institution_id) ?? '' }))
+
+  /** Sorts one lead into known, new, raised or lowered, and queues anything a person should see. */
+  async function file(lead: Lead, s: Source) {
+    const institution = s.institution_id ?? institutionIn(lead.title, institutions)
+    const t = triage(lead, institution, offers)
+    if (t.kind === 'known') return bump(stats, 'known')
+    const u = new URL(lead.url), where = `${u.origin}${u.pathname}`
+    const payload = { ...lead, institution_id: institution, found_on: s.url, ...(lead.secondhand ? { note: 'Reported by a news site. Find the official page before publishing.' } : {}) }
+    if (t.kind === 'new') return queue({ kind: 'new_offer', source_id: s.id, title: lead.title, payload, dedupe_key: `new:${where}:${lead.amount}` }, stats)
+    bump(stats, t.kind)
+    await queue({ kind: 'changed', offer_id: t.offer.id, source_id: s.id, title: `Bonus may have gone ${t.kind === 'raised' ? 'up' : 'down'}: ${t.offer.name}`,
+      payload: { ...payload, listed: t.offer.bonus_amount }, dedupe_key: `moved:${t.offer.id}:${lead.amount}` }, stats)
+  }
+
+  /** Opens a few pages a sitemap names and keeps the ones that advertise a bonus. */
+  async function open(follow: string[], s: Source): Promise<string[]> {
+    const seen = new Set(s.seen ?? []), fresh = follow.filter((u) => !seen.has(u)).slice(0, 3)
+    for (const url of fresh) {
+      if (crawler.spent(url)) break
+      seen.add(url)
+      if (!(await crawler.allowed(url))) continue
+      const page = await crawler.get(url).catch(() => null)
+      if (!page || page.status !== 200) continue
+      bump(stats, 'opened')
+      const text = htmlToText(page.body), facts = extractFacts(text)
+      const amount = facts.bonuses.filter((n) => n >= 50 && n <= 25_000).pop()
+      if (!amount || facts.ended || !/\bbonus\b/i.test(text)) continue
+      const name = htmlToText(page.body.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? page.body.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? url).replace(/\s+/g, ' ')
+      await file({ title: `${names.get(s.institution_id ?? '') ?? ''}: ${name}`.slice(0, 160), url, amount, category: classify(`${name} ${text.slice(0, 1500)}`) }, s)
+    }
+    return [...seen].slice(-400)
+  }
+
+  await forEachHost(await dueSources(['discovery', 'feed'], 16), crawler, stats, async (s) => {
     bump(stats, 'checked')
+    const collect = COLLECTORS[s.collector]
+    if (!collect) throw new Error(`no collector named ${s.collector}`)
     if (!isPublicHttps(s.url) || !(await crawler.allowed(s.url))) {
       bump(stats, 'blocked')
       return record(s, runId, 'blocked', null, {})
     }
     let page: Fetched
-    try { page = await crawler.get(s.url) } catch (e) {
+    try {
+      page = await crawler.get(s.url, s.collector === 'feed' && s.etag ? { 'if-none-match': s.etag } : {})
+      const child = page.status === 200 && /<sitemapindex\b/i.test(page.body) ? [...page.body.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1]) : []
+      const next = child.find((u) => /page|offer|promo/i.test(u)) ?? child[0]
+      if (next && !crawler.spent(next) && await crawler.allowed(next)) page = await crawler.get(next)
+    } catch (e) {
       await record(s, runId, 'error', null, { message: String(e).slice(0, 300) })
       throw e
     }
+    if (page.status === 304) { bump(stats, 'unchanged'); return record(s, runId, 'unchanged', 304, {}) }
     if (page.status >= 400) {
       const outcome = [401, 403, 429].includes(page.status) ? 'blocked' : 'broken'
       bump(stats, outcome)
       return record(s, runId, outcome, page.status, {})
     }
-    const found = findCandidates(page.body, page.finalUrl).filter((c) => { const u = new URL(c.url); return !known.has(u.origin + u.pathname) })
-    await record(s, runId, 'ok', page.status, { candidates: found.length })
-    bump(stats, 'candidates', found.length)
-    for (const c of found) {
-      const u = new URL(c.url)
-      await queue({ kind: 'new_offer', source_id: s.id, title: c.title,
-        payload: { ...c, institution_id: s.institution_id, found_on: s.url },
-        dedupe_key: `new:${u.origin}${u.pathname}:${c.amount}` }, stats)
-    }
+    const { leads, follow } = collect(page.body, page.finalUrl)
+    for (const l of leads) await file(l, s)
+    const seen = follow.length ? await open(follow, s) : s.seen
+    await record(s, runId, 'ok', page.status, { collector: s.collector, candidates: leads.length, listed: follow.length }, { etag: page.etag, last_modified: page.modified, seen })
+    bump(stats, 'candidates', leads.length)
+    // Come back soon while a sitemap still has unopened pages.
+    if (follow.some((u) => !seen.includes(u))) must(await db.from('offer_sources').update({ next_check_at: new Date(Date.now() + 3 * 3_600_000).toISOString() }).eq('id', s.id).select('id'))
   })
 }
 

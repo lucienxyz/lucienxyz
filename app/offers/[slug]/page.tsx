@@ -2,16 +2,17 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Experiences, OfferActions, OpenAccount, ReportButton } from '@/components/offer-actions'
-import { BonusFigure, EffortTag, Expiry, OfferCard, SavedProvider } from '@/components/offer-card'
+import { AccessTag, BonusFigure, EffortTag, Expiry, OfferCard, SavedProvider } from '@/components/offer-card'
 import { Crumbs, FactList, JsonLd, Monogram, Notice, StatusKey } from '@/components/ui'
 import { getActiveOffers, getExperiences, getOffer, getOfferHistory, getOutboundLink } from '@/lib/data'
 import { SITE_URL } from '@/lib/env'
 import { reportedOnly, availability, checklist, eligibilityFacts, feeFacts, headline, requirementFacts } from '@/lib/facts'
-import { money, shortDate } from '@/lib/format'
-import { estimateNet } from '@/supabase/functions/_shared/offers.ts'
+import { bonusText, money, shortDate } from '@/lib/format'
+import { annualizedReturn, categoriesOf, estimateNet, requiredFunds } from '@/supabase/functions/_shared/offers.ts'
 
 export const revalidate = 300
-export const generateStaticParams = async () => (await getActiveOffers()).map((o) => ({ slug: o.slug }))
+// The most valuable offers are built ahead of time. The rest are built on their first visit, then cached.
+export const generateStaticParams = async () => (await getActiveOffers()).slice(0, 120).map((o) => ({ slug: o.slug }))
 
 export async function generateMetadata({ params }: PageProps<'/offers/[slug]'>): Promise<Metadata> {
   const o = await getOffer((await params).slug)
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<'/offers/[slug]'>):
 const HISTORY: Record<string, string> = {
   bonus_amount: 'Bonus', expires_on: 'End date', status: 'Status', monthly_fee: 'Monthly fee', direct_deposit_amount: 'Direct deposit', states: 'States',
   required_balance: 'Balance to hold', min_opening_deposit: 'Opening deposit', qualification_days: 'Days to qualify', promo_code: 'Promo code', tiers: 'Bonus tiers',
-  nationwide: 'Nationwide', verification: 'Verification', name: 'Name', summary: 'Summary',
+  nationwide: 'Nationwide', verification: 'Verification', name: 'Name', summary: 'Summary', promo_apy: 'Promotional rate', access: 'Who can use it',
 }
 const show = (v: unknown) => v === null || v === undefined ? 'unknown' : Array.isArray(v) ? (v.length ? v.map((x) => typeof x === 'object' ? JSON.stringify(x) : String(x)).join(', ') : 'none') : String(v)
 
@@ -35,9 +36,11 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
   const o = await getOffer((await params).slug)
   if (!o) notFound()
   const [experiences, history, link, active] = await Promise.all([getExperiences(o.id), getOfferHistory(o.id), getOutboundLink(o.id), getActiveOffers()])
-  const related = active.filter((x) => x.id !== o.id && (x.category_id === o.category_id || x.institution_id === o.institution_id))
+  const mine = categoriesOf(o).filter((c) => !['credit-union', 'other', 'referral'].includes(c) || c === o.category_id)
+  const related = active.filter((x) => x.id !== o.id && (categoriesOf(x).some((c) => mine.includes(c)) || x.institution_id === o.institution_id))
     .sort((a, b) => Number(b.institution_id === o.institution_id) - Number(a.institution_id === o.institution_id) || Math.abs((a.bonus_amount ?? 0) - (o.bonus_amount ?? 0)) - Math.abs((b.bonus_amount ?? 0) - (o.bonus_amount ?? 0))).slice(0, 3)
-  const net = estimateNet(o)
+  const net = estimateNet(o), yearly = annualizedReturn(o)
+  const moved = history.find((h) => h.field === 'bonus_amount' && typeof h.old_value === 'number' && typeof h.new_value === 'number' && h.new_value === o.bonus_amount)
   const steps = checklist(o)
   const where = availability(o)
   const changes = history.filter((h) => h.field in HISTORY)
@@ -56,7 +59,7 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
         <header className="flex items-start gap-4">
           <Monogram name={o.institution_name} color={o.brand_color} logo={o.logo_url} size={52} />
           <div><Link href={`/institutions/${o.institution_slug}`} className="text-muted hover:underline">{o.institution_name}</Link><h1 className="text-2xl sm:text-3xl">{o.name}</h1>
-            <div className="mt-2 flex flex-wrap gap-1.5"><Expiry date={o.expires_on} /><EffortTag offer={o} />{where && <span className="tag tag-plain">{where}</span>}{o.sponsored && <span className="tag tag-warn">Sponsored by {o.sponsored}</span>}</div></div>
+            <div className="mt-2 flex flex-wrap gap-1.5"><Expiry date={o.expires_on} /><EffortTag offer={o} />{where && <span className="tag tag-plain">{where}</span>}<AccessTag offer={o} />{moved && <span className={`tag ${Number(moved.new_value) > Number(moved.old_value) ? 'tag-ok' : 'tag-plain'}`}>{Number(moved.new_value) > Number(moved.old_value) ? 'Raised' : 'Lowered'} from {bonusText({ ...o, bonus_amount: Number(moved.old_value), bonus_is_up_to: false })}</span>}{o.sponsored && <span className="tag tag-warn">Sponsored by {o.sponsored}</span>}</div></div>
         </header>
 
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
@@ -69,9 +72,10 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
                 <div className="line"><dt>Fees, {net.months} mo, not waived</dt><dd>−{money(net.fees)}</dd></div>
                 <div className="line"><dt>Interest missed at 4%</dt><dd>−{money(net.opportunity)}</dd></div>
                 <div className="mt-2 flex items-baseline justify-between border-t border-ink pt-2"><dt className="font-semibold">Estimated net</dt><dd className="total figure text-xl font-bold">{money(net.net)}</dd></div>
+                {yearly !== null && <div className="line mt-1"><dt>Yearly return on money held</dt><dd>{yearly.toLocaleString('en-US')}%</dd></div>}
               </dl>
             )}
-            <p className="mt-3 text-[0.8125rem] text-muted">An estimate before tax, not a promise. {(o.monthly_fee === null) && 'The monthly fee is unknown and not included. '}<Link href={`/calculator?offer=${o.slug}`} className="link">Adjust the numbers</Link></p>
+            <p className="mt-3 text-[0.8125rem] text-muted">An estimate before tax, not a promise. {(o.monthly_fee === null) && 'The monthly fee is unknown and not included. '}{yearly !== null && `The yearly return is the bonus less fees on ${money(requiredFunds(o))} held ${o.balance_hold_days} days, without other interest. `}<Link href={`/calculator?offer=${o.slug}`} className="link">Adjust the numbers</Link></p>
             <div className="mt-4 grid gap-2">
               {!ended && <OpenAccount slug={o.slug} id={o.id} affiliate={!!link} label="Open account" />}
               {link && <p className="text-[0.8125rem] text-muted">We may earn a commission if you use this link. It does not affect rankings. <Link href="/disclosures" className="link">Disclosure</Link></p>}
@@ -85,7 +89,7 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
               {o.summary && <p className="mt-3 text-[1.0625rem]">{o.summary}</p>}
               {o.tiers.length > 0 && (
                 <table className="table mt-4"><caption className="sr-only">Bonus tiers</caption><thead><tr><th className="num w-28">Bonus</th><th>What it takes</th></tr></thead>
-                  <tbody>{o.tiers.map((t, i) => <tr key={i}><td className="num font-bold text-brand">{['points', 'miles'].includes(o.bonus_type) ? t.amount.toLocaleString('en-US') : money(t.amount)}</td><td>{t.requirement}</td></tr>)}</tbody></table>
+                  <tbody>{o.tiers.map((t, i) => <tr key={i}><td className="num font-bold text-brand">{['points', 'miles'].includes(o.bonus_type) ? t.amount.toLocaleString('en-US') : o.bonus_type === 'apy' ? `${t.amount.toFixed(2)}%` : money(t.amount)}</td><td>{t.requirement}</td></tr>)}</tbody></table>
               )}
               <div className="mt-5 border-t border-rule pt-4"><StatusKey /></div>
             </section>
@@ -109,11 +113,13 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
             <section className={panel}>
               <h2>Sources and verification</h2>
               <p className="mt-3">{o.verification === 'verified' ? 'The main terms were confirmed on the official page.' : reportedOnly(o) ? 'These terms are reported. We have not confirmed them on the official page.' : 'Some terms come from secondary sources and are marked as reported.'} Last checked {shortDate(o.last_verified_at)}.{o.link_ok === false && ' The official link failed on our latest check.'}</p>
+              {o.needs_review && <p className="mt-2 text-sm font-semibold text-warn">Our latest reading of the official page did not match these terms. A person will check it.</p>}
               {o.verification_note && <p className="mt-2 text-sm text-muted">{o.verification_note}</p>}
               <ul className="mt-3 space-y-1 text-sm">
                 <li><a className="link break-all" href={o.official_url} target="_blank" rel="nofollow noopener">Official offer page</a></li>
                 {o.terms_url && <li><a className="link break-all" href={o.terms_url} target="_blank" rel="nofollow noopener">Official terms</a></li>}
               </ul>
+              {o.discovery_url && new URL(o.discovery_url).host !== new URL(o.official_url).host && <p className="mt-2 text-sm text-muted">First noticed through {new URL(o.discovery_url).host.replace(/^www\./, '')}.</p>}
               {changes.length > 0 && (
                 <details className="mt-4 border-t border-rule pt-3"><summary className="font-semibold">Change history ({changes.length})</summary>
                   <ul className="mt-2 space-y-1.5 text-sm">{changes.map((c) => <li key={c.id}><span className="text-muted">{shortDate(c.created_at)}</span> {HISTORY[c.field]}: {show(c.old_value).slice(0, 160)} → {show(c.new_value).slice(0, 160)}</li>)}</ul></details>

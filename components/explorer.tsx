@@ -3,11 +3,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { BellPlus, LayoutGrid, Rows3, Search, SlidersHorizontal, X } from 'lucide-react'
-import type { Category, Offer } from '@/lib/data'
+import type { Category } from '@/lib/data'
+import type { ListOffer as Offer } from '@/lib/shape'
 import { hasSession, track } from '@/lib/client'
 import { STATES } from '@/supabase/functions/_shared/extract.ts'
 import {
-  matchOffer,
+  categoriesOf, matchOffer, REWARDS,
   applyFilters, countActive, EMPTY_FILTERS, parseFilters, serializeFilters, SORTS, type OfferFilters, type SortKey,
 } from '@/supabase/functions/_shared/offers.ts'
 import { OfferCard, OfferTable, SavedProvider } from './offer-card'
@@ -16,7 +17,7 @@ import { Empty } from './ui'
 const PAGE = 24
 const FLAGS = [
   ['noDirectDeposit', 'No direct deposit'], ['noBalance', 'No minimum balance'], ['noFee', 'No monthly fee'],
-  ['noHardPull', 'No hard credit inquiry'], ['online', 'Opens online'], ['nationwide', 'Nationwide'],
+  ['noHardPull', 'No hard credit inquiry'], ['online', 'Opens online'], ['nationwide', 'Nationwide'], ['openToAll', 'No invitation needed'],
 ] as const
 
 function Panel({ f, set, categories, counts }: { f: OfferFilters; set: (p: Partial<OfferFilters>) => void; categories: Category[]; counts: Map<string, number> }) {
@@ -63,6 +64,14 @@ function Panel({ f, set, categories, counts }: { f: OfferFilters; set: (p: Parti
           </label>
         ))}
       </fieldset>
+      <fieldset><legend className="label">Reward</legend>
+        {Object.entries(REWARDS).map(([k, r]) => (
+          <label key={k} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm">
+            <input type="checkbox" className="size-4.5 accent-(--brand)" checked={f.rewards.includes(k)}
+              onChange={(e) => set({ rewards: e.target.checked ? [...f.rewards, k] : f.rewards.filter((x) => x !== k) })} />{r.label}
+          </label>
+        ))}
+      </fieldset>
       {number('minBonus', 'Bonus of at least', [[100, '$100'], [200, '$200'], [300, '$300'], [500, '$500'], [1000, '$1,000']])}
       {number('maxDeposit', 'Money needed, up to', [[0, '$0'], [100, '$100'], [1000, '$1,000'], [5000, '$5,000'], [15000, '$15,000'], [50000, '$50,000']])}
       {number('maxDays', 'Qualify within', [[30, '30 days'], [60, '60 days'], [90, '90 days'], [120, '120 days'], [180, '180 days']])}
@@ -78,7 +87,7 @@ function SaveSearch({ f }: { f: OfferFilters }) {
     if (!hasSession()) { router.push(`/login?next=${encodeURIComponent(`/offers?${query}`)}`); return }
     setState('busy')
     const { supabaseBrowser } = await import('@/lib/supabase/browser')
-    const bits = [f.q && `"${f.q}"`, f.state && STATES[f.state], ...FLAGS.filter(([k]) => f[k]).map(([, l]) => l), f.audience,
+    const bits = [f.q && `"${f.q}"`, f.state && STATES[f.state], ...FLAGS.filter(([k]) => f[k]).map(([, l]) => l), ...f.rewards.map((r) => REWARDS[r].label), f.audience,
       ...f.categories.map((c) => c.replace(/-/g, ' '))].filter(Boolean)
     const { error } = await supabaseBrowser().from('saved_filters').insert({ name: (bits.join(', ') || 'All offers').slice(0, 80), query })
     setState(error ? 'error' : 'saved')
@@ -103,7 +112,7 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
   const counts = useMemo(() => {
     const m = new Map<string, number>()
     const all = applyFilters(offers, { ...f, categories: [] })
-    for (const o of [...all.matches, ...all.unconfirmed]) m.set(o.category_id, (m.get(o.category_id) ?? 0) + 1)
+    for (const o of [...all.matches, ...all.unconfirmed]) for (const c of categoriesOf(o)) m.set(c, (m.get(c) ?? 0) + 1)
     return m
   }, [offers, f])
   const set = (p: Partial<OfferFilters>) => { setF((x) => ({ ...x, ...p })); setShown(PAGE); setShownMore(PAGE) }
@@ -128,6 +137,7 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
     ...(f.audience ? [[f.audience === 'business' ? 'Business' : 'Personal', { audience: '' }] as [string, Partial<OfferFilters>]] : []),
     ...FLAGS.filter(([k]) => f[k]).map(([k, l]) => [l, { [k]: false }] as [string, Partial<OfferFilters>]),
     ...f.categories.map((c) => [categories.find((x) => x.id === c)?.short_name ?? c, { categories: f.categories.filter((x) => x !== c) }] as [string, Partial<OfferFilters>]),
+    ...f.rewards.map((r) => [REWARDS[r].label, { rewards: f.rewards.filter((x) => x !== r) }] as [string, Partial<OfferFilters>]),
     ...(f.minBonus !== null ? [[`$${f.minBonus}+ bonus`, { minBonus: null }] as [string, Partial<OfferFilters>]] : []),
     ...(f.maxDeposit !== null ? [[`Up to $${f.maxDeposit.toLocaleString('en-US')} needed`, { maxDeposit: null }] as [string, Partial<OfferFilters>]] : []),
     ...(f.maxDays !== null ? [[`Within ${f.maxDays} days`, { maxDays: null }] as [string, Partial<OfferFilters>]] : []),

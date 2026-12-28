@@ -8,6 +8,9 @@ export interface OfferCore {
   slug: string
   name: string
   category_id: string
+  extra_categories: string[]
+  access: string
+  promo_apy: number | null
   is_business: boolean
   institution_name: string
   status: string
@@ -54,6 +57,8 @@ export interface OfferFilters {
   noBalance: boolean
   noFee: boolean
   noHardPull: boolean
+  openToAll: boolean
+  rewards: string[]
   online: boolean
   minBonus: number | null
   maxDeposit: number | null
@@ -63,19 +68,30 @@ export interface OfferFilters {
 
 export const EMPTY_FILTERS: OfferFilters = {
   q: '', categories: [], audience: '', state: '', nationwide: false, noDirectDeposit: false, noBalance: false,
-  noFee: false, noHardPull: false, online: false, minBonus: null, maxDeposit: null, maxDays: null, sort: 'bonus',
+  noFee: false, noHardPull: false, openToAll: false, rewards: [], online: false, minBonus: null, maxDeposit: null, maxDays: null, sort: 'bonus',
 }
 
 const FLAGS = [
   ['nationwide', 'nationwide'], ['noDirectDeposit', 'nodd'], ['noBalance', 'nobal'],
-  ['noFee', 'nofee'], ['noHardPull', 'nohard'], ['online', 'online'],
+  ['noFee', 'nofee'], ['noHardPull', 'nohard'], ['online', 'online'], ['openToAll', 'open'],
 ] as const
+/** Groups of reward types a visitor can choose from. */
+export const REWARDS: Record<string, { label: string; types: string[] }> = {
+  cash: { label: 'Cash', types: ['cash', 'statement_credit'] },
+  points: { label: 'Points or miles', types: ['points', 'miles'] },
+  stock: { label: 'Stock', types: ['stock'] },
+  match: { label: 'Match', types: ['match'] },
+  crypto: { label: 'Crypto', types: ['crypto'] },
+  rate: { label: 'Promotional rate', types: ['apy'] },
+}
+export const categoriesOf = (o: Pick<OfferCore, 'category_id' | 'extra_categories'>) => [o.category_id, ...(o.extra_categories ?? [])]
 const NUMBERS = [['minBonus', 'minbonus'], ['maxDeposit', 'maxdep'], ['maxDays', 'maxdays']] as const
 
 export function parseFilters(params: URLSearchParams): OfferFilters {
   const f: OfferFilters = { ...EMPTY_FILTERS }
   f.q = (params.get('q') ?? '').slice(0, 100)
   f.categories = (params.get('cat') ?? '').split(',').filter((c) => /^[a-z0-9-]{1,40}$/.test(c))
+  f.rewards = (params.get('reward') ?? '').split(',').filter((r) => Object.hasOwn(REWARDS, r))
   const audience = params.get('for')
   if (audience === 'personal' || audience === 'business') f.audience = audience
   const state = (params.get('state') ?? '').toUpperCase()
@@ -95,6 +111,7 @@ export function serializeFilters(f: OfferFilters): string {
   const p = new URLSearchParams()
   if (f.q.trim()) p.set('q', f.q.trim())
   if (f.categories.length) p.set('cat', [...f.categories].sort().join(','))
+  if (f.rewards.length) p.set('reward', [...f.rewards].sort().join(','))
   if (f.audience) p.set('for', f.audience)
   if (f.state) p.set('state', f.state)
   for (const [key, param] of FLAGS) if (f[key]) p.set(param, '1')
@@ -104,7 +121,7 @@ export function serializeFilters(f: OfferFilters): string {
 }
 
 export function countActive(f: OfferFilters): number {
-  return f.categories.length + (f.audience ? 1 : 0) + (f.state ? 1 : 0) +
+  return f.categories.length + f.rewards.length + (f.audience ? 1 : 0) + (f.state ? 1 : 0) +
     FLAGS.filter(([k]) => f[k]).length + NUMBERS.filter(([k]) => f[k] !== null).length
 }
 
@@ -128,9 +145,11 @@ const known = (value: unknown, test: () => boolean): Verdict =>
 /** 'unknown' means the offer fits everything we know, but a filtered detail is unconfirmed. */
 export function matchOffer(o: OfferCore, f: OfferFilters): Verdict {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean)
-  const haystack = `${o.institution_name} ${o.name} ${o.category_id.replace(/-/g, ' ')}`.toLowerCase()
+  const haystack = `${o.institution_name} ${o.name} ${categoriesOf(o).join(' ').replace(/-/g, ' ')}`.toLowerCase()
   if (!words.every((w) => haystack.includes(w))) return 'no'
-  if (f.categories.length && !f.categories.includes(o.category_id)) return 'no'
+  if (f.categories.length && !categoriesOf(o).some((c) => f.categories.includes(c))) return 'no'
+  if (f.rewards.length && !f.rewards.some((r) => REWARDS[r]?.types.includes(o.bonus_type))) return 'no'
+  if (f.openToAll && o.access !== 'public') return 'no'
   if (f.audience && (f.audience === 'business') !== o.is_business) return 'no'
   const checks: Verdict[] = []
   if (f.state) {
@@ -142,7 +161,8 @@ export function matchOffer(o: OfferCore, f: OfferFilters): Verdict {
   if (f.noFee) checks.push(known(o.monthly_fee, () => o.monthly_fee === 0), (o.annual_fee ?? 0) === 0 ? 'yes' : 'no')
   if (f.noHardPull) checks.push(known(o.inquiry, () => o.inquiry !== 'hard'))
   if (f.online) checks.push(known(o.online_opening, () => o.online_opening === true))
-  if (f.minBonus !== null) checks.push(known(cashValue(o), () => cashValue(o)! >= f.minBonus!))
+  // A promotional rate pays interest, not a bonus, so it cannot meet a minimum bonus.
+  if (f.minBonus !== null) checks.push(o.bonus_type === 'apy' ? 'no' : known(cashValue(o), () => cashValue(o)! >= f.minBonus!))
   if (f.maxDeposit !== null) checks.push(known(requiredFunds(o), () => requiredFunds(o)! <= f.maxDeposit!))
   if (f.maxDays !== null) checks.push(known(o.qualification_days, () => o.qualification_days! <= f.maxDays!))
   return all(...checks)
@@ -166,6 +186,14 @@ export function estimateNet(o: OfferCore, apy = 0.04): NetEstimate | null {
   const opportunity = (requiredFunds(o) ?? 0) * (Math.pow(1 + apy, hold / 365) - 1)
   const r = (n: number) => Math.round(n * 100) / 100
   return { value, fees: r(fees), opportunity: r(opportunity), months, net: r(value - fees - opportunity) }
+}
+
+/** Yearly return on the money an offer ties up: bonus less fees, over the time it is held. Null when nothing is tied up or a figure is unknown. */
+export function annualizedReturn(o: OfferCore): number | null {
+  const value = cashValue(o), funds = requiredFunds(o), hold = o.balance_hold_days ?? null
+  if (value === null || !funds || funds < 500 || !hold) return null
+  const fees = (o.monthly_fee ?? 0) * Math.ceil(hold / 30) + (o.annual_fee ?? 0)
+  return Math.round(((value - fees) / funds) * (365 / hold) * 1000) / 10
 }
 
 /** 0 (trivial) to 100. Unknown requirements count against an offer so it cannot look easy by omission. */

@@ -20,8 +20,9 @@ export function addMonths(d: string, n: number) {
 export const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90).replace(/-+$/, '')
 
 export const BONUS_UNITS: Record<string, string> = { points: 'points', miles: 'miles', stock: 'in stock', crypto: 'in crypto', match: 'match', statement_credit: 'statement credit', cash: '' }
-export function bonusText(o: { bonus_amount: number | null; bonus_type: string; bonus_is_up_to: boolean }): string {
-  if (o.bonus_amount === null) return 'Varies'
+export function bonusText(o: { bonus_amount: number | null; bonus_type: string; bonus_is_up_to: boolean; promo_apy?: number | null }): string {
+  if (o.bonus_type === 'apy') return o.promo_apy == null ? 'Promotional rate' : `${o.bonus_is_up_to ? 'Up to ' : ''}${o.promo_apy.toFixed(2)}% APY`
+  if (o.bonus_amount === null) return o.bonus_type === 'match' ? 'Match' : 'Varies'
   const n = ['points', 'miles'].includes(o.bonus_type) ? o.bonus_amount.toLocaleString('en-US') : money(o.bonus_amount)
   return `${o.bonus_is_up_to ? 'Up to ' : ''}${n}${BONUS_UNITS[o.bonus_type] ? ` ${BONUS_UNITS[o.bonus_type]}` : ''}`
 }

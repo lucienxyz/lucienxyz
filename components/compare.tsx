@@ -1,8 +1,9 @@
 'use client'
 import Link from 'next/link'
 import { X } from 'lucide-react'
-import type { Offer } from '@/lib/data'
-import type { Fact } from '@/lib/facts'
+import { useEffect, useState } from 'react'
+import { eligibilityFacts, feeFacts, requirementFacts, type Fact } from '@/lib/facts'
+import { OFFER_SELECT, shapeOffer, type Offer } from '@/lib/shape'
 import { compareStore } from '@/lib/client'
 import { bonusText, money, shortDate } from '@/lib/format'
 import { effortLabel, estimateNet } from '@/supabase/functions/_shared/offers.ts'
@@ -10,9 +11,28 @@ import { Empty, StatusIcon } from './ui'
 
 const ROWS = ['direct_deposit_required', 'min_opening_deposit', 'required_balance', 'required_transactions', 'qualification_days', 'payout_days', 'monthly_fee', 'fee_waiver', 'early_closure_fee', 'nationwide', 'new_customer_only', 'inquiry', 'chexsystems', 'online_opening', 'promo_code']
 
-export function Compare({ items }: { items: { offer: Offer; facts: Fact[] }[] }) {
+type Item = { offer: Offer; facts: Fact[] }
+/** Loads only the chosen offers, so the page stays small however many are listed. */
+export function Compare() {
   const ids = compareStore.use()
-  const chosen = ids.map((id) => items.find((i) => i.offer.id === id)).filter((x) => x !== undefined)
+  const [items, setItems] = useState<Item[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const key = [...ids].sort().join(',')
+  useEffect(() => {
+    if (!key) return
+    let live = true
+    void (async () => {
+      const { supabaseBrowser } = await import('@/lib/supabase/browser')
+      const { data, error } = await supabaseBrowser().from('offers').select(OFFER_SELECT).in('id', key.split(',')).in('status', ['active', 'expired'])
+      if (!live) return
+      setFailed(!!error)
+      if (data) setItems((data as never[]).map(shapeOffer).map((o) => ({ offer: o, facts: [...requirementFacts(o), ...feeFacts(o), ...eligibilityFacts(o)] })))
+    })()
+    return () => { live = false }
+  }, [key])
+  if (ids.length && failed) return <Empty title="The comparison did not load">Check your connection and reload the page.</Empty>
+  if (ids.length && (!items || ids.some((id) => !items.some((i) => i.offer.id === id)) && items.length === 0)) return <p role="status" className="text-muted">Loading your comparison.</p>
+  const chosen = ids.map((id) => items?.find((i) => i.offer.id === id)).filter((x) => x !== undefined)
   if (!chosen.length) return <Empty title="Nothing to compare yet"><p>Use the scale icon on any offer to add it here. You can compare up to four.</p><Link href="/offers" className="btn btn-primary mt-4">Browse offers</Link></Empty>
   const best = Math.max(...chosen.map(({ offer }) => estimateNet(offer)?.net ?? -Infinity))
   return (
