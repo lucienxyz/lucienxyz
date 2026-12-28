@@ -78,7 +78,7 @@ Correction, 2026-12-27: American Express Rewards Checking was first listed witho
 |---|---|
 | Unit tests | 67 passed |
 | Database rules and pipeline tests | 36 passed |
-| Browser tests, desktop and phone | 69 passed, 4 skipped (desktop-only checks on the phone project) |
+| Browser tests, desktop and phone | 72 passed, 4 skipped (desktop-only checks on the phone project) |
 | Accessibility (axe, WCAG 2 A and AA, light and dark) | No violations on the pages tested |
 | Lighthouse, mobile profile, local production build (2026-12-27) | Performance 94 to 100, accessibility 99 to 100, SEO 100 |
 | Production (2026-12-27): browsing, filters, 7 phone pages, sign-in, ledger, 12 admin pages, a manual job, account deletion | Passed, with a temporary account that was then deleted |

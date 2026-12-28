@@ -102,6 +102,20 @@ test('manages guides, institutions and paid links', async ({ page }) => {
   await expect(page.getByText('We may earn a commission')).toHaveCount(0)
 })
 
+test('adds a news feed as a source and filters the queue', async ({ page }) => {
+  await signIn(page, admin, '/admin/jobs')
+  const url = `https://news.example.com/feed-${tag}`
+  await page.getByLabel('Page address').fill(url)
+  await page.getByLabel('Read it as').selectOption('feed')
+  await page.getByLabel('Label').fill(`Feed ${tag}`)
+  await page.getByRole('button', { name: 'Watch page' }).click()
+  await expect(page.getByRole('row').filter({ hasText: `Feed ${tag}` })).toContainText('feed')
+  expect((await service.from('offer_sources').select('kind,collector,institution_id').eq('url', url).single()).data).toEqual({ kind: 'feed', collector: 'feed', institution_id: null })
+  await service.from('offer_sources').delete().eq('url', url)
+  await page.goto('/admin/queue?kind=duplicate')
+  await expect(page.getByRole('link', { name: 'Possible duplicate' })).toHaveClass(/btn-primary/)
+})
+
 test('changes roles and runs jobs', async ({ page }) => {
   await signIn(page, admin, `/admin/users?q=${author.email}`)
   await page.locator('summary').filter({ hasText: author.email }).click()

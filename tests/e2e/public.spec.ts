@@ -23,6 +23,21 @@ test('searches, filters, sorts and clears', async ({ page, isMobile }) => {
   await expect(page.getByRole('article')).toHaveCount(5)
 })
 
+test('counts and lists an offer under every category it belongs to', async ({ page, isMobile }) => {
+  await page.goto('/category/credit-union')
+  await expect(page.getByRole('link', { name: 'New member checking bonus' })).toBeVisible()
+  await page.goto('/offers?reward=points')
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await page.goto('/offers')
+  if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click()
+  const box = page.getByRole('checkbox', { name: /^Checking/ }).filter({ visible: true })
+  const listed = Number((await page.locator('label').filter({ has: box }).textContent())!.match(/\d+$/)![0])
+  await box.check()
+  if (isMobile) await page.getByRole('button', { name: /^show \d+/i }).click()
+  await expect(page.getByRole('article')).toHaveCount(listed)
+  await expect(page.getByRole('link', { name: 'New member checking bonus' })).toHaveCount(1)
+})
+
 test('offer page shows terms, history of status, and structured data', async ({ page }) => {
   await page.goto('/offers/example-checking-300')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Everyday Checking')
