@@ -46,7 +46,7 @@ These need the owner's accounts, so they are not done yet.
 
 ## Offer data
 
-506 offers from 264 institutions, loaded 2026-12-28. An offer can sit in several categories.
+506 offers from 263 institutions, loaded 2026-12-28. An offer can sit in several categories.
 
 | Category | Before | Now |
 |---|---|---|
@@ -67,7 +67,7 @@ These need the owner's accounts, so they are not done yet.
 - **Check by hand:** American Express, Bank of America, Barclays, BMO, Chase, CIT, Citi, E*TRADE, Huntington, Schwab and a few others. No automatic checks run on "Reported" offers.
 - **States:** every state and DC has at least one local offer. Most pages do not list states, so states usually come from where the institution operates, and the offer says so.
 - **End dates:** 140 or so offers end on or before 2026-12-31. The daily job expires them, so the count will drop in January until new offers are approved.
-- **Review queue:** about 100 leads wait for a person. They were reported elsewhere and not confirmed on an official page.
+- **Review queue:** 137 items waited on 2026-12-28 after the first feed run. Most are leads that wait for a person. They were reported elsewhere and not confirmed on an official page.
 - **Not used:** Reddit, Slickdeals and DepositAccounts refuse automated reading. Doctor of Credit asks for ten minutes between requests, so only its feed is read, once a day.
 
 Correction, 2026-12-27: American Express Rewards Checking was first listed without saying it is only open to existing American Express card, savings or CD customers. Fixed the same day.
