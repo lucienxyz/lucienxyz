@@ -35,15 +35,32 @@ Postgres enforces this through row level security and column grants, whatever th
 
 | Job | When | Does |
 |---|---|---|
-| maintenance | daily 08:07 | Expires ended offers, clears old analytics and logs. Plain SQL. |
-| verify | every 3 hours | Rereads official pages; compares amounts, dates, codes and availability |
-| discover | daily 09:41 | Looks for new bonuses on institutions' own promotion pages |
+| maintenance | daily 08:07 | Expires ended offers, queues checks overdue by 21 days and likely duplicates, clears old analytics and logs. Plain SQL. |
+| verify | every 10 minutes, up to 20 pages | Reads each official page about once a day. Compares amounts, dates, codes and availability |
+| discover | every 15 minutes, up to 16 sources | Reads the sources that are due: news feeds daily, institutions' site maps weekly, promotion pages daily |
 | notify | daily 13:12 | Creates alerts, each at most once |
 | email | every 20 minutes | Sends alerts to members who opted in |
 
+### Collectors
+
+Each row in `offer_sources` names the collector that reads it. They live in `supabase/functions/_shared/collectors.ts`; to support a new kind of source, add a function there and its name to the database check.
+
+| Collector | Reads |
+|---|---|
+| links | A promotions page that links to offers |
+| page | One page that lists several offers |
+| feed | A public RSS feed. Only the headline, amount and link are used |
+| sitemap | An institution's site map, then up to three promotion pages from it |
+
+Each lead is compared with the listed offers. A known offer is skipped. A different amount for a listed product is queued as raised or lowered. Anything else is queued as new, with a suggested category. A person decides on all of them.
+
+### Taking offers down
+
+An offer ends without a person only when its end date passes, its page is missing three times in a row, or two readings in a row say it has ended. Any other difference marks it "Terms may have changed" and queues it.
+
 `pg_cron` calls the edge function with a secret kept in Supabase Vault.
 
-The crawler identifies itself, follows robots.txt, waits between requests to a host, backs off after errors and uses conditional requests. It does not work around blocks: a page that refuses automated checks is flagged for a person. **It never publishes.** Differences go to the review queue, and a matching page only refreshes the check date of an offer a person already verified.
+The crawler identifies itself, follows robots.txt and any pause it asks for, retries once after a network error, waits between requests to a host, backs off after errors and uses conditional requests. It does not work around blocks: a page that refuses automated checks is flagged for a person. **It never publishes or edits terms.** Differences go to the review queue, and a matching page only refreshes the check date of an offer a person already verified.
 
 ## Privacy
 

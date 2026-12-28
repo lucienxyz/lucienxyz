@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-27. Update this file whenever something below changes.
+Last updated: 2026-12-28. Update this file whenever something below changes.
 
 **Live site:** https://churnledger.vercel.app
 
@@ -46,35 +46,42 @@ These need the owner's accounts, so they are not done yet.
 
 ## Offer data
 
-19 offers from 9 institutions were read on the institutions' own pages on 2026-12-27. 8 Chase offers were added on 2026-12-28 as "Reported". Eight leads that could not be read on an official page wait in the review queue and are not public.
+506 offers from 264 institutions, loaded 2026-12-28. An offer can sit in several categories.
 
-First production check, 2026-12-27: 17 of 19 offer pages still supported the listed terms.
+| Category | Before | Now |
+|---|---|---|
+| Checking | 18 | 260 |
+| Business checking | 2 | 55 |
+| Savings | 1 | 49 |
+| High-yield savings | 0 | 17 |
+| Credit unions | 1 | 197 |
+| Brokerage | 0 | 26 |
+| Personal cards | 5 | 83 |
+| Business cards | 0 | 28 |
+| Crypto | 0 | 10 |
+| Payment apps | 0 | 13 |
+| Referrals | 0 | 132 |
+| Other | 0 | 36 |
 
-| Needs a person | Why |
-|---|---|
-| American Express Rewards Checking | The crawler cannot read the site's robots.txt from the server, so it stays away |
-| Bank of America checking | The terms are a PDF, which the crawler does not read |
-| Chase (8 published offers) | Its pages refuse automated visits. Listed as "Reported" on the owner's request, 2026-12-28. No automatic checks run, so review them by hand; most end 2027-01-21 or 2027-01-27 |
-| Huntington (queued lead) | Its page refuses automated visits |
-| Capital One CHECKING250 | The page is live but its terms contain an old date; listed as partly verified |
-| SoFi | The page gives two end dates; the earlier one is shown |
-
-Three offers end on 2026-12-31: SoFi, PNC Business Checking and Provident. The daily job marks ended offers as expired.
-
-State coverage: 4 offers are nationwide and 2 list states. The other 13 offer pages do not name states, so a state filter shows those in a separate "Might be open in" section. Most pages also do not mention hard credit checks or ChexSystems; those fields show "Unknown".
+- **How they were checked:** each amount, date and code was compared with the saved text of the institution's own page, and a short quote is stored with the offer. About three dozen offers are not fully confirmed that way. Those marked "Reported" come from sites that refuse automated reading; their terms come from search excerpts of the official page or from other sites.
+- **Check by hand:** American Express, Bank of America, Barclays, BMO, Chase, CIT, Citi, E*TRADE, Huntington, Schwab and a few others. No automatic checks run on "Reported" offers.
+- **States:** every state and DC has at least one local offer. Most pages do not list states, so states usually come from where the institution operates, and the offer says so.
+- **End dates:** 140 or so offers end on or before 2026-12-31. The daily job expires them, so the count will drop in January until new offers are approved.
+- **Review queue:** about 100 leads wait for a person. They were reported elsewhere and not confirmed on an official page.
+- **Not used:** Reddit, Slickdeals and DepositAccounts refuse automated reading. Doctor of Credit asks for ten minutes between requests, so only its feed is read, once a day.
 
 Correction, 2026-12-27: American Express Rewards Checking was first listed without saying it is only open to existing American Express card, savings or CD customers. Fixed the same day.
 
 ## Checks
 
-| Check | Result on 2026-12-27 |
+| Check | Result on 2026-12-28 |
 |---|---|
-| Unit tests | 43 passed |
-| Database rules and pipeline tests | 31 passed |
+| Unit tests | 67 passed |
+| Database rules and pipeline tests | 36 passed |
 | Browser tests, desktop and phone | 69 passed, 4 skipped (desktop-only checks on the phone project) |
 | Accessibility (axe, WCAG 2 A and AA, light and dark) | No violations on the pages tested |
-| Lighthouse, mobile profile, local production build | Performance 94 to 100, accessibility 99 to 100, SEO 100 |
-| Production: browsing, filters, 7 phone pages, sign-in, ledger, 12 admin pages, a manual job, account deletion | Passed, with a temporary account that was then deleted |
+| Lighthouse, mobile profile, local production build (2026-12-27) | Performance 94 to 100, accessibility 99 to 100, SEO 100 |
+| Production (2026-12-27): browsing, filters, 7 phone pages, sign-in, ledger, 12 admin pages, a manual job, account deletion | Passed, with a temporary account that was then deleted |
 
 Supabase's security advisor lists warnings for functions that run with elevated rights. They are intended: each one checks the caller's role or limits its input, and the database tests cover them.
 

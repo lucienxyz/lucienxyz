@@ -2013,6 +2013,37 @@
    "website": "https://www.cit.com",
    "brand_color": "#7b341e",
    "logo_url": "/logos/cit-bank.png"
+  },
+  {
+   "slug": "northern-skies-federal-credit-union",
+   "name": "Northern Skies Federal Credit Union",
+   "kind": "credit_union",
+   "website": "https://www.nsfcu.org",
+   "brand_color": "#1d4e89"
+  },
+  {
+   "slug": "rhode-island-credit-union",
+   "name": "Rhode Island Credit Union",
+   "kind": "credit_union",
+   "website": "https://www.ricreditunion.org",
+   "brand_color": "#4a5568",
+   "logo_url": "/logos/rhode-island-credit-union.png"
+  },
+  {
+   "slug": "washington-trust",
+   "name": "Washington Trust",
+   "kind": "bank",
+   "website": "https://www.washtrust.com",
+   "brand_color": "#704214",
+   "logo_url": "/logos/washington-trust.png"
+  },
+  {
+   "slug": "bankfive",
+   "name": "BankFive",
+   "kind": "bank",
+   "website": "https://www.bankfive.com",
+   "brand_color": "#254e70",
+   "logo_url": "/logos/bankfive.png"
   }
  ],
  "offers": [
@@ -5808,7 +5839,7 @@
    "eligibility_note": "Paid to the referring member",
    "access": "referral",
    "status": "active",
-   "last_verified_at": "2026-12-28T15:44:18Z",
+   "last_verified_at": "2026-12-28T16:47:55Z",
    "official_url": "https://www.powerfi.org/About/For-Our-Members/Refer-Your-Friends-and-Family",
    "verification": "partial",
    "manual": true,
@@ -5852,7 +5883,7 @@
    "new_customer_only": true,
    "access": "referral",
    "status": "active",
-   "last_verified_at": "2026-12-28T15:44:18Z",
+   "last_verified_at": "2026-12-28T16:47:55Z",
    "official_url": "https://www.provident.bank/es/recomiende-a-un-amigo",
    "verification": "partial",
    "manual": true,
@@ -20192,7 +20223,7 @@
    "expires_on": "2027-02-28",
    "access": "public",
    "status": "active",
-   "last_verified_at": "2026-12-28T15:44:18Z",
+   "last_verified_at": "2026-12-28T16:47:55Z",
    "official_url": "https://us.etrade.com/promo/brokerage",
    "verification": "partial",
    "manual": true,
@@ -20223,7 +20254,7 @@
    "expires_on": "2027-02-28",
    "access": "public",
    "status": "active",
-   "last_verified_at": "2026-12-28T15:44:18Z",
+   "last_verified_at": "2026-12-28T16:47:55Z",
    "official_url": "https://us.etrade.com/promo/retirement",
    "verification": "partial",
    "manual": true,
@@ -20270,7 +20301,7 @@
    "expires_on": "2027-03-02",
    "access": "public",
    "status": "active",
-   "last_verified_at": "2026-12-28T15:44:18Z",
+   "last_verified_at": "2026-12-28T16:47:55Z",
    "official_url": "https://www.bmo.com/en-us/main/personal/checking-accounts/digital-offer/",
    "geo_note": "States are based on where the institution operates. Confirm that you are eligible.",
    "verification": "partial",
@@ -20308,7 +20339,7 @@
    "expires_on": "2027-02-01",
    "access": "public",
    "status": "active",
-   "last_verified_at": "2026-12-28T15:44:18Z",
+   "last_verified_at": "2026-12-28T16:47:55Z",
    "official_url": "https://www.bmo.com/en-us/main/business-banking/bank-accounts/bb-checking-offer/",
    "verification": "partial",
    "manual": true,
@@ -20929,7 +20960,7 @@
    "expires_on": "2027-03-31",
    "access": "public",
    "status": "active",
-   "last_verified_at": "2026-12-28T15:44:18Z",
+   "last_verified_at": "2026-12-28T16:47:55Z",
    "official_url": "https://www.cit.com/cit-bank/platinum-savings/boost85",
    "verification": "partial",
    "manual": true,
@@ -20984,6 +21015,176 @@
    "field_status": {
     "nationwide": "reported",
     "bonus_amount": "reported"
+   }
+  },
+  {
+   "institution": "northern-skies-federal-credit-union",
+   "slug": "northern-skies-federal-credit-union-refer-a-friend-25-each",
+   "category_id": "referral",
+   "extra_categories": [
+    "credit-union"
+   ],
+   "name": "Refer a friend $25 each",
+   "summary": "Open an account and mention the member who referred you. You both get $25.",
+   "bonus_type": "cash",
+   "bonus_amount": 25,
+   "nationwide": false,
+   "states": [
+    "AK"
+   ],
+   "new_customer_only": false,
+   "access": "referral",
+   "status": "active",
+   "last_verified_at": "2026-12-28T16:47:43Z",
+   "official_url": "https://www.nsfcu.org/get-involved/news-info/news-events/detail.html?cId=93657&title=refer-a-friend-promotion",
+   "geo_note": "States are based on where the institution operates. Confirm that you are eligible.",
+   "verification": "verified",
+   "evidence": [
+    {
+     "url": "https://www.nsfcu.org/get-involved/news-info/news-events/detail.html?cId=93657&title=refer-a-friend-promotion",
+     "quote": "Locations & Hours Contact Us Peak Rewards Checking Take your earnings to new heights. Learn How Refer a Friend And you'll both receive $25! See How Home Equity Loans Use your home to build your future. Explore Options NSFCU Goes Mobile Access an"
+    }
+   ],
+   "field_status": {
+    "nationwide": "reported"
+   }
+  },
+  {
+   "institution": "rhode-island-credit-union",
+   "slug": "rhode-island-credit-union-member-referral-25",
+   "category_id": "referral",
+   "extra_categories": [
+    "credit-union"
+   ],
+   "name": "Member referral $25",
+   "summary": "For existing members: earn $25 for each person who joins with your referral form. The page lists no reward for the new member.",
+   "bonus_type": "cash",
+   "bonus_amount": 25,
+   "payout_days": 90,
+   "nationwide": false,
+   "states": [
+    "RI"
+   ],
+   "new_customer_only": false,
+   "access": "referral",
+   "status": "active",
+   "last_verified_at": "2026-12-28T16:47:04Z",
+   "official_url": "https://ricreditunion.org/information-resources/member-referral",
+   "geo_note": "States are based on where the institution operates. Confirm that you are eligible.",
+   "verification": "verified",
+   "evidence": [
+    {
+     "url": "https://ricreditunion.org/information-resources/member-referral",
+     "quote": "the referrals our members make to friends and family. Spread the word and we’ll reward you with $25 for every referral. Your referral helps your family, friends, and coworkers enjoy the benefits you enjoy as"
+    }
+   ],
+   "field_status": {
+    "nationwide": "reported"
+   }
+  },
+  {
+   "institution": "washington-trust",
+   "slug": "washington-trust-new-checking-200-bonus",
+   "category_id": "personal-checking",
+   "extra_categories": [],
+   "name": "New checking $200 bonus",
+   "summary": "Open a personal checking account with new money and code PLUS200, then receive two direct deposits within 90 days.",
+   "bonus_type": "cash",
+   "bonus_amount": 200,
+   "min_opening_deposit": 25,
+   "direct_deposit_required": true,
+   "direct_deposit_note": "Two direct deposits from payroll, Social Security, a pension or other government benefits. Payment apps do not count.",
+   "qualification_days": 90,
+   "payout_days": 30,
+   "nationwide": false,
+   "states": [
+    "RI",
+    "CT"
+   ],
+   "new_customer_only": true,
+   "repeat_months": 24,
+   "promo_code": "PLUS200",
+   "access": "public",
+   "status": "active",
+   "last_verified_at": "2026-12-28T16:47:42Z",
+   "official_url": "https://refer.washtrust.com/homepage_feature_block",
+   "geo_note": "States are based on where the institution operates. Confirm that you are eligible.",
+   "verification": "verified",
+   "evidence": [
+    {
+     "url": "https://refer.washtrust.com/homepage_feature_block",
+     "quote": "$25 gift card for every friend who joins - up to $300 per year!* Plus, your friends also receive a $200 bonus with two direct deposits to their new checking account!** Don’t wait—start sharing today and earn"
+    }
+   ],
+   "field_status": {
+    "nationwide": "reported"
+   }
+  },
+  {
+   "institution": "washington-trust",
+   "slug": "washington-trust-refer-a-friend-25-gift-cards",
+   "category_id": "referral",
+   "extra_categories": [],
+   "name": "Refer a friend $25 gift cards",
+   "summary": "Open a personal checking account through a customer's link. You each get a $25 gift card, and the referrer can earn up to $300 a year.",
+   "bonus_type": "cash",
+   "bonus_amount": 25,
+   "min_opening_deposit": 25,
+   "nationwide": false,
+   "states": [
+    "RI",
+    "CT"
+   ],
+   "new_customer_only": false,
+   "access": "referral",
+   "status": "active",
+   "last_verified_at": "2026-12-28T16:47:42Z",
+   "official_url": "https://refer.washtrust.com/homepage_feature_block",
+   "geo_note": "States are based on where the institution operates. Confirm that you are eligible.",
+   "verification": "verified",
+   "evidence": [
+    {
+     "url": "https://refer.washtrust.com/homepage_feature_block",
+     "quote": "account and share your unique referral link via email, text, or social media Your friend receives a $25 gift card when they open a new Washington Trust personal checking account with new money You receive a $25"
+    }
+   ],
+   "field_status": {
+    "nationwide": "reported"
+   }
+  },
+  {
+   "institution": "bankfive",
+   "slug": "bankfive-warwick-branch-checking-100-bonus",
+   "category_id": "personal-checking",
+   "extra_categories": [],
+   "name": "Warwick branch checking $100 bonus",
+   "summary": "Open personal checking at the Warwick, Rhode Island branch, then set up a monthly direct deposit and eStatements within 60 days.",
+   "bonus_type": "cash",
+   "bonus_amount": 100,
+   "min_opening_deposit": 10,
+   "direct_deposit_required": true,
+   "direct_deposit_note": "Set up a monthly direct deposit.",
+   "qualification_days": 60,
+   "payout_days": 60,
+   "nationwide": false,
+   "states": [
+    "RI"
+   ],
+   "new_customer_only": true,
+   "access": "public",
+   "status": "active",
+   "last_verified_at": "2026-12-28T04:56:15Z",
+   "official_url": "https://www.bankfive.com/landing-pages/warwick-offers",
+   "geo_note": "States are based on where the institution operates. Confirm that you are eligible.",
+   "verification": "verified",
+   "evidence": [
+    {
+     "url": "https://www.bankfive.com/landing-pages/warwick-offers",
+     "quote": "$100 Checking Bonus* | BankFive Warwick, RI Branch Skip to main content Skip to footer content Locations All Locations Call"
+    }
+   ],
+   "field_status": {
+    "nationwide": "reported"
    }
   }
  ],
@@ -22797,6 +22998,34 @@
    "hours": 168
   },
   {
+   "institution": "northern-skies-federal-credit-union",
+   "url": "https://www.nsfcu.org/sitemap.xml",
+   "label": "Site map",
+   "collector": "sitemap",
+   "hours": 168
+  },
+  {
+   "institution": "rhode-island-credit-union",
+   "url": "https://www.ricreditunion.org/sitemap.xml",
+   "label": "Site map",
+   "collector": "sitemap",
+   "hours": 168
+  },
+  {
+   "institution": "washington-trust",
+   "url": "https://www.washtrust.com/sitemaps-1-sitemap.xml",
+   "label": "Site map",
+   "collector": "sitemap",
+   "hours": 168
+  },
+  {
+   "institution": "bankfive",
+   "url": "https://www.bankfive.com/sitemap.xml",
+   "label": "Site map",
+   "collector": "sitemap",
+   "hours": 168
+  },
+  {
    "institution": null,
    "url": "https://www.doctorofcredit.com/feed/",
    "label": "Doctor of Credit",
@@ -23553,6 +23782,13 @@
    "url": "https://ninjatrader.com/ufc/",
    "amount": 100,
    "note": "Reported by another site. The official page did not confirm the terms in our reading."
+  },
+  {
+   "institution": null,
+   "title": "Navigant Credit Union $100 Journey Rewards Checking bonus (code JOURNEY100_2026)",
+   "url": "https://navigantcu.org/personal/accounts/",
+   "amount": 100,
+   "note": "Reported by another site as ending December 31, 2026. The official page did not confirm it in our reading."
   }
  ]
 }
