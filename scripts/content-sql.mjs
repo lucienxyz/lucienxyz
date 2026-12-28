@@ -23,9 +23,10 @@ if (existsSync('content/offers.json')) {
   const inst = (slug) => `(select id from public.institutions where slug = ${q(slug)})`
   for (const i of institutions) upsert('institutions', i, 'slug')
   // First load only: later edits happen in the admin portal and must not be overwritten.
-  for (const { institution, ...o } of offers) {
+  for (const { institution, manual, ...o } of offers) {
     upsert('offers', { ...o, institution_id: inst(institution) }, 'slug', [])
-    out.push(`insert into public.offer_sources (offer_id, institution_id, url, kind) select id, institution_id, official_url, 'official' from public.offers where slug = ${q(o.slug)} on conflict do nothing;`)
+    // `manual` marks sites that refuse automated checks, so no page is polled for them.
+    if (!manual) out.push(`insert into public.offer_sources (offer_id, institution_id, url, kind) select id, institution_id, official_url, 'official' from public.offers where slug = ${q(o.slug)} on conflict do nothing;`)
   }
   for (const w of watch) out.push(`insert into public.offer_sources (institution_id, url, kind, label) values (${inst(w.institution)}, ${q(w.url)}, 'discovery', ${q(w.label)}) on conflict do nothing;`)
   for (const x of queue) out.push(`insert into public.review_queue (kind, title, payload, dedupe_key) values ('new_offer', ${q(x.title)}, jsonb_build_object('url', ${q(x.url)}, 'amount', ${q(x.amount)}, 'institution_id', ${inst(x.institution)}, 'note', ${q(x.note)}), ${q(`new:${x.url}:${x.amount}`)}) on conflict do nothing;`)

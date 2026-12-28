@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Bookmark, BookmarkCheck, Scale } from 'lucide-react'
 import { compareStore, hasSession } from '@/lib/client'
-import { availability, directDeposit } from '@/lib/facts'
+import { reportedOnly, availability, directDeposit } from '@/lib/facts'
 import { bonusText, daysUntil, money, shortDate } from '@/lib/format'
 import type { Offer } from '@/lib/data'
 import { effortLabel, estimateNet, requiredFunds } from '@/supabase/functions/_shared/offers.ts'
@@ -76,7 +76,7 @@ export function BonusFigure({ offer: o }: { offer: Offer }) {
 }
 
 const funds = (o: Offer) => { const f = requiredFunds(o); return f === null ? 'Unknown' : f === 0 ? 'None' : money(f) }
-const verified = (o: Offer) => `${o.verification === 'verified' ? 'Verified' : 'Partly verified'} ${shortDate(o.last_verified_at, false)}`
+const verified = (o: Offer) => `${o.verification === 'verified' ? 'Verified' : reportedOnly(o) ? 'Reported' : 'Partly verified'} ${shortDate(o.last_verified_at, false)}`
 
 export function OfferCard({ offer: o }: { offer: Offer }) {
   const net = estimateNet(o)

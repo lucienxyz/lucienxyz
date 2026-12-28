@@ -9,6 +9,10 @@ export function factStatus(o: Offer, key: string, known: boolean): FactStatus {
   return o.field_status[key] ?? (o.verification === 'verified' ? 'confirmed' : 'reported')
 }
 
+/** Nothing on this offer was read on the bank's own page. */
+export const reportedOnly = (o: Pick<Offer, 'verification' | 'field_status'>) =>
+  o.verification !== 'verified' && o.field_status.bonus_amount === 'reported'
+
 type Part = [key: keyof Offer & string, label: string, value: string | null, note?: string | null]
 const build = (o: Offer, parts: Part[]): Fact[] => parts.map(([key, label, value, note]) => ({
   key, label, value: value ?? 'Unknown', status: factStatus(o, key, value !== null), note: note ?? undefined,

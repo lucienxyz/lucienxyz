@@ -6,7 +6,7 @@ import { BonusFigure, EffortTag, Expiry, OfferCard, SavedProvider } from '@/comp
 import { Crumbs, FactList, JsonLd, Monogram, Notice, StatusKey } from '@/components/ui'
 import { getActiveOffers, getExperiences, getOffer, getOfferHistory, getOutboundLink } from '@/lib/data'
 import { SITE_URL } from '@/lib/env'
-import { availability, checklist, eligibilityFacts, feeFacts, headline, requirementFacts } from '@/lib/facts'
+import { reportedOnly, availability, checklist, eligibilityFacts, feeFacts, headline, requirementFacts } from '@/lib/facts'
 import { money, shortDate } from '@/lib/format'
 import { estimateNet } from '@/supabase/functions/_shared/offers.ts'
 
@@ -108,7 +108,7 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
             </section>
             <section className={panel}>
               <h2>Sources and verification</h2>
-              <p className="mt-3">{o.verification === 'verified' ? 'The main terms were confirmed on the official page.' : 'Some terms come from secondary sources and are marked as reported.'} Last checked {shortDate(o.last_verified_at)}.{o.link_ok === false && ' The official link failed on our latest check.'}</p>
+              <p className="mt-3">{o.verification === 'verified' ? 'The main terms were confirmed on the official page.' : reportedOnly(o) ? 'These terms are reported. We have not confirmed them on the official page.' : 'Some terms come from secondary sources and are marked as reported.'} Last checked {shortDate(o.last_verified_at)}.{o.link_ok === false && ' The official link failed on our latest check.'}</p>
               {o.verification_note && <p className="mt-2 text-sm text-muted">{o.verification_note}</p>}
               <ul className="mt-3 space-y-1 text-sm">
                 <li><a className="link break-all" href={o.official_url} target="_blank" rel="nofollow noopener">Official offer page</a></li>

@@ -731,6 +731,328 @@
    "bonus_cash_value": 750,
    "spend_amount": 4000,
    "annual_fee": 95
+  },
+  {
+   "institution": "chase",
+   "slug": "chase-total-checking-900",
+   "category_id": "personal-checking",
+   "name": "Total Checking bonus up to $900",
+   "summary": "Open Chase Total Checking and receive $10,000 in direct deposits within 90 days for the full $900. Smaller bonuses start at $2,500.",
+   "status": "active",
+   "bonus_amount": 900,
+   "official_url": "https://www.chase.com/personal/offers/checking-tier",
+   "verification": "partial",
+   "verification_note": "Chase blocks automated checks, so we could not open its page. These terms come from an independent site that quotes Chase's fine print. Check them with Chase before you apply.",
+   "last_verified_at": "2026-12-28T03:32:12Z",
+   "field_status": {
+    "bonus_amount": "reported"
+   },
+   "manual": true,
+   "bonus_is_up_to": true,
+   "required_balance": 0,
+   "direct_deposit_amount": 10000,
+   "qualification_days": 90,
+   "tiers": [
+    {
+     "amount": 425,
+     "requirement": "$2,500 to $4,999.99 in direct deposits"
+    },
+    {
+     "amount": 600,
+     "requirement": "$5,000 to $9,999.99 in direct deposits"
+    },
+    {
+     "amount": 900,
+     "requirement": "$10,000 or more in direct deposits"
+    }
+   ],
+   "direct_deposit_required": true,
+   "direct_deposit_note": "Paychecks, pensions and government benefits count. Zelle and other person-to-person payments do not.",
+   "required_transactions": 0,
+   "payout_days": 15,
+   "payout_note": "The bonus level is set after day 90, then paid within 15 days.",
+   "monthly_fee": 15,
+   "fee_waiver": "$500 or more in monthly electronic deposits, or a $1,500 minimum daily balance, or a $5,000 average across linked balances. No fee for at least the first two statement periods.",
+   "new_customer_only": true,
+   "eligibility_note": "Not for existing Chase checking customers, or anyone with a Chase account closed in the last 90 days or closed with a negative balance in the last 3 years.",
+   "previous_bonus_note": "One new checking bonus every two years.",
+   "repeat_months": 24,
+   "inquiry": "soft",
+   "chexsystems": "no",
+   "online_opening": true,
+   "nationwide": true,
+   "expires_on": "2027-01-27"
+  },
+  {
+   "institution": "chase",
+   "slug": "chase-checking-savings-900",
+   "category_id": "personal-checking",
+   "name": "Checking and Savings bonus up to $900",
+   "summary": "Open Total Checking and Chase Savings together, receive a direct deposit within 90 days, and move $15,000 in new money into savings within 30 days. Keep it there until day 90.",
+   "status": "active",
+   "bonus_amount": 900,
+   "official_url": "https://account.chase.com/consumer/banking/checkingandsavingsoffer",
+   "verification": "partial",
+   "verification_note": "Chase blocks automated checks, so we could not open its page. These terms come from an independent site that quotes Chase's fine print. Check them with Chase before you apply.",
+   "last_verified_at": "2026-12-28T03:32:12Z",
+   "field_status": {
+    "bonus_amount": "reported"
+   },
+   "manual": true,
+   "bonus_is_up_to": true,
+   "required_balance": 15000,
+   "balance_hold_days": 90,
+   "qualification_days": 90,
+   "tiers": [
+    {
+     "amount": 200,
+     "requirement": "Savings only: $15,000 in new money held until day 90"
+    },
+    {
+     "amount": 300,
+     "requirement": "Checking only: a direct deposit within 90 days"
+    },
+    {
+     "amount": 900,
+     "requirement": "Both, opened at the same time"
+    }
+   ],
+   "direct_deposit_required": true,
+   "direct_deposit_note": "Paychecks, pensions and government benefits count. Zelle and other person-to-person payments do not.",
+   "required_transactions": 0,
+   "payout_days": 15,
+   "payout_note": "Within 15 days after all requirements are met.",
+   "monthly_fee": 15,
+   "fee_waiver": "$500 or more in monthly electronic deposits, or a $1,500 minimum daily balance, or a $5,000 average across linked balances. No fee for at least the first two statement periods. Savings has a separate $5 monthly fee, waived with a $300 minimum daily balance.",
+   "new_customer_only": true,
+   "eligibility_note": "Not for existing Chase checking or savings customers, or anyone with a Chase account closed in the last 90 days or closed with a negative balance in the last 3 years.",
+   "previous_bonus_note": "One new checking bonus every two years.",
+   "repeat_months": 24,
+   "inquiry": "soft",
+   "chexsystems": "no",
+   "online_opening": true,
+   "nationwide": true,
+   "expires_on": "2027-01-27"
+  },
+  {
+   "institution": "chase",
+   "slug": "chase-total-checking-400",
+   "category_id": "personal-checking",
+   "name": "Total Checking $400 bonus",
+   "summary": "Open Chase Total Checking and receive $1,000 in direct deposits within 90 days of enrolling.",
+   "status": "active",
+   "bonus_amount": 400,
+   "official_url": "https://www.chase.com/personal/offers/chase-total-checking-account-offer",
+   "verification": "partial",
+   "verification_note": "Chase blocks automated checks, so we could not open its page. These terms come from search excerpts of Chase's own pages and from independent sites that agree with them. Check them with Chase before you apply.",
+   "last_verified_at": "2026-12-28T03:32:12Z",
+   "field_status": {
+    "bonus_amount": "reported"
+   },
+   "manual": true,
+   "required_balance": 0,
+   "direct_deposit_amount": 1000,
+   "qualification_days": 90,
+   "direct_deposit_required": true,
+   "direct_deposit_note": "Paychecks, pensions and government benefits count. Zelle and other person-to-person payments do not.",
+   "required_transactions": 0,
+   "payout_days": 15,
+   "payout_note": "Within 15 days after all requirements are met.",
+   "monthly_fee": 15,
+   "fee_waiver": "$500 or more in monthly electronic deposits, or a $1,500 minimum daily balance, or a $5,000 average across linked balances. No fee for at least the first two statement periods.",
+   "new_customer_only": true,
+   "eligibility_note": "Not for existing Chase checking customers, or anyone with a Chase account closed in the last 90 days or closed with a negative balance in the last 3 years.",
+   "previous_bonus_note": "One new checking bonus every two years.",
+   "repeat_months": 24,
+   "inquiry": "soft",
+   "chexsystems": "no",
+   "online_opening": true,
+   "nationwide": true,
+   "expires_on": "2027-01-27"
+  },
+  {
+   "institution": "chase",
+   "slug": "chase-secure-banking-175",
+   "category_id": "personal-checking",
+   "name": "Secure Banking $175 bonus",
+   "summary": "Open Chase Secure Banking and make 10 qualifying transactions within 60 days. No direct deposit needed.",
+   "status": "active",
+   "bonus_amount": 175,
+   "official_url": "https://www.chase.com/personal/offers/secure-checking",
+   "verification": "partial",
+   "verification_note": "Chase blocks automated checks, so we could not open its page. These terms come from search excerpts of Chase's own pages and from independent sites that agree with them. Check them with Chase before you apply.",
+   "last_verified_at": "2026-12-28T03:32:12Z",
+   "field_status": {
+    "bonus_amount": "reported"
+   },
+   "manual": true,
+   "direct_deposit_required": false,
+   "required_balance": 0,
+   "required_transactions": 10,
+   "transactions_note": "Debit card purchases, online bill payments, QuickDeposit, Zelle and ACH credits count.",
+   "qualification_days": 60,
+   "payout_days": 15,
+   "payout_note": "Within 15 days after the 10 transactions post.",
+   "monthly_fee": 4.95,
+   "fee_waiver": "$250 or more in monthly electronic deposits, or an account owner aged 17 to 24. No fee for at least the first two statement periods.",
+   "new_customer_only": true,
+   "eligibility_note": "Not for existing Chase checking customers, or anyone with a Chase account closed in the last 90 days or closed with a negative balance in the last 3 years.",
+   "previous_bonus_note": "One new checking bonus every two years.",
+   "repeat_months": 24,
+   "online_opening": true,
+   "nationwide": true,
+   "expires_on": "2027-01-27"
+  },
+  {
+   "institution": "chase",
+   "slug": "chase-private-client-3000",
+   "category_id": "personal-checking",
+   "name": "Private Client Checking bonus up to $3,000",
+   "summary": "Open or upgrade to Private Client Checking with a banker, then bring in new money within 45 days and keep it until day 90. The full $3,000 takes $500,000; bonuses start at $150,000.",
+   "status": "active",
+   "bonus_amount": 3000,
+   "official_url": "https://www.chase.com/personal/offers/checking-private-client",
+   "verification": "partial",
+   "verification_note": "Chase blocks automated checks, so we could not open its page. These terms come from search excerpts of Chase's own pages and from independent sites that agree with them. Check them with Chase before you apply.",
+   "last_verified_at": "2026-12-28T03:32:12Z",
+   "field_status": {
+    "bonus_amount": "reported"
+   },
+   "manual": true,
+   "bonus_is_up_to": true,
+   "tiers": [
+    {
+     "amount": 1000,
+     "requirement": "$150,000 to $249,999.99 in new money"
+    },
+    {
+     "amount": 2000,
+     "requirement": "$250,000 to $499,999.99 in new money"
+    },
+    {
+     "amount": 3000,
+     "requirement": "$500,000 or more in new money"
+    }
+   ],
+   "direct_deposit_required": false,
+   "required_balance": 500000,
+   "balance_hold_days": 90,
+   "required_transactions": 0,
+   "qualification_days": 90,
+   "payout_days": 40,
+   "payout_note": "Within 40 days after all requirements are met.",
+   "monthly_fee": 35,
+   "fee_waiver": "$150,000 or more in linked qualifying balances.",
+   "new_customer_only": false,
+   "eligibility_note": "Existing customers can qualify by upgrading. The money must be new to Chase and J.P. Morgan.",
+   "previous_bonus_note": "One Private Client new money bonus every 12 months.",
+   "repeat_months": 12,
+   "online_opening": false,
+   "expires_on": "2027-01-27"
+  },
+  {
+   "institution": "chase",
+   "slug": "chase-business-complete-checking-500",
+   "category_id": "business-checking",
+   "name": "Business Complete Checking bonus up to $500",
+   "summary": "Deposit $10,000 in new money within 30 days, keep it until day 60 and make 5 qualifying transactions within 90 days. A $2,000 deposit earns less.",
+   "status": "active",
+   "bonus_amount": 500,
+   "official_url": "https://www.chase.com/business/banking/business-checking-offer",
+   "verification": "partial",
+   "verification_note": "Chase blocks automated checks, so we could not open its page. These terms come from search excerpts of Chase's own pages and from independent sites that agree with them. Check them with Chase before you apply. Sources disagree on the $2,000 level: Chase excerpts show $400, some sites show $300.",
+   "last_verified_at": "2026-12-28T03:32:12Z",
+   "field_status": {
+    "bonus_amount": "reported"
+   },
+   "manual": true,
+   "bonus_is_up_to": true,
+   "tiers": [
+    {
+     "amount": 400,
+     "requirement": "$2,000 to $9,999.99 in new money"
+    },
+    {
+     "amount": 500,
+     "requirement": "$10,000 or more in new money"
+    }
+   ],
+   "direct_deposit_required": false,
+   "required_balance": 10000,
+   "balance_hold_days": 60,
+   "required_transactions": 5,
+   "transactions_note": "Debit card purchases, QuickDeposit, ACH credits, wires, Bill Pay and QuickAccept count. ACH debits and Zelle do not.",
+   "qualification_days": 90,
+   "payout_days": 15,
+   "payout_note": "Within 15 days after all requirements are met.",
+   "monthly_fee": 15,
+   "fee_waiver": "A $2,000 minimum daily balance, among other ways.",
+   "new_customer_only": true,
+   "eligibility_note": "Not for existing Chase business checking customers, or anyone with a Chase account closed in the last 90 days or closed with a negative balance in the last 3 years.",
+   "previous_bonus_note": "One business checking bonus per signer every two years.",
+   "repeat_months": 24,
+   "inquiry": "soft",
+   "online_opening": true,
+   "expires_on": "2027-01-21"
+  },
+  {
+   "institution": "chase",
+   "slug": "chase-sapphire-preferred-75000",
+   "category_id": "personal-credit-card",
+   "name": "Sapphire Preferred 75,000 point bonus",
+   "summary": "Spend $5,000 on purchases within 3 months of opening the account. Valued here at 1 cent a point; other uses can be worth more or less.",
+   "status": "active",
+   "bonus_amount": 75000,
+   "official_url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred",
+   "verification": "partial",
+   "verification_note": "Chase blocks automated checks, so we could not open its page. These terms come from search excerpts of Chase's own pages and from independent sites that agree with them. Check them with Chase before you apply.",
+   "last_verified_at": "2026-12-28T03:32:12Z",
+   "field_status": {
+    "bonus_amount": "reported"
+   },
+   "manual": true,
+   "bonus_type": "points",
+   "bonus_cash_value": 750,
+   "direct_deposit_required": false,
+   "required_balance": 0,
+   "required_transactions": 0,
+   "min_opening_deposit": 0,
+   "spend_amount": 5000,
+   "qualification_days": 90,
+   "payout_days": 56,
+   "payout_note": "6 to 8 weeks after qualifying.",
+   "monthly_fee": 0,
+   "annual_fee": 95,
+   "online_opening": true,
+   "eligibility_note": "The bonus may not be available if you have held this card or received its bonus before. Chase may also consider how many cards you have opened and closed."
+  },
+  {
+   "institution": "chase",
+   "slug": "chase-freedom-unlimited-200",
+   "category_id": "personal-credit-card",
+   "name": "Freedom Unlimited $200 bonus",
+   "summary": "Spend $500 on purchases within 3 months of opening the account.",
+   "status": "active",
+   "bonus_amount": 200,
+   "official_url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited",
+   "verification": "partial",
+   "verification_note": "Chase blocks automated checks, so we could not open its page. These terms come from search excerpts of Chase's own pages and from independent sites that agree with them. Check them with Chase before you apply.",
+   "last_verified_at": "2026-12-28T03:32:12Z",
+   "field_status": {
+    "bonus_amount": "reported"
+   },
+   "manual": true,
+   "direct_deposit_required": false,
+   "required_balance": 0,
+   "required_transactions": 0,
+   "min_opening_deposit": 0,
+   "spend_amount": 500,
+   "qualification_days": 90,
+   "monthly_fee": 0,
+   "annual_fee": 0,
+   "online_opening": true,
+   "eligibility_note": "Not for people who have this card or received its new cardmember bonus in the last 24 months.",
+   "repeat_months": 24
   }
  ],
  "watch": [
@@ -766,20 +1088,6 @@
   }
  ],
  "queue": [
-  {
-   "institution": "chase",
-   "title": "Chase Total Checking bonus",
-   "url": "https://www.chase.com/personal/offers/chase-total-checking-account-offer",
-   "amount": 400,
-   "note": "Seen in search results on 2026-12-27, not read on the official page. Reported $1,000 in direct deposits in 90 days, ends 2027-01-27, but some versions show other amounts. The site refuses automated checks."
-  },
-  {
-   "institution": "chase",
-   "title": "Chase Business Complete Checking bonus",
-   "url": "https://www.chase.com/business/banking/business-checking-offer",
-   "amount": 500,
-   "note": "Seen in search results on 2026-12-27, not read on the official page. Reported tiers at $2,000 and $10,000 for 60 days, ends 2027-01-21. Sources disagree on the lower tier."
-  },
   {
    "institution": "huntington",
    "title": "Huntington Platinum Perks Checking bonus",

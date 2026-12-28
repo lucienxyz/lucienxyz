@@ -46,7 +46,7 @@ These need the owner's accounts, so they are not done yet.
 
 ## Offer data
 
-19 offers from 9 institutions were read on the institutions' own pages on 2026-12-27. Ten leads that could not be read there wait in the review queue and are not public.
+19 offers from 9 institutions were read on the institutions' own pages on 2026-12-27. 8 Chase offers were added on 2026-12-28 as "Reported". Eight leads that could not be read on an official page wait in the review queue and are not public.
 
 First production check, 2026-12-27: 17 of 19 offer pages still supported the listed terms.
 
@@ -54,7 +54,8 @@ First production check, 2026-12-27: 17 of 19 offer pages still supported the lis
 |---|---|
 | American Express Rewards Checking | The crawler cannot read the site's robots.txt from the server, so it stays away |
 | Bank of America checking | The terms are a PDF, which the crawler does not read |
-| Chase, Huntington (queued leads) | Their pages refuse automated visits |
+| Chase (8 published offers) | Its pages refuse automated visits. Listed as "Reported" on the owner's request, 2026-12-28. No automatic checks run, so review them by hand; most end 2027-01-21 or 2027-01-27 |
+| Huntington (queued lead) | Its page refuses automated visits |
 | Capital One CHECKING250 | The page is live but its terms contain an old date; listed as partly verified |
 | SoFi | The page gives two end dates; the earlier one is shown |
 
