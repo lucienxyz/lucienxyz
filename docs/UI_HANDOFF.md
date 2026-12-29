@@ -84,8 +84,8 @@ The browser tests find things by role and name: each offer is an `article`, and 
 
 Push `ui-overhaul`, then fill this in:
 
-- **Done:**
-- **Not finished:**
-- **Tests changed, and why:**
-- **Checks not run:**
-- **Requests** (new sorts, filters or data the design needs):
+- **Done:** Pushed the first review to `ui-overhaul`. The home finder carries state, account type and available funds into the existing URL filters. Results use compact rows on desktop and cards on phones. More filters opens the full panel. Offer details pair the qualification checklist with tracking, estimated value and the application link. Bonus Index styling is scoped to the three review routes.
+- **Not finished:** Awaiting owner review before styling any other pages. The rest of the site and shared title metadata still use ChurnLedger. No merge or deployment.
+- **Tests changed, and why:** Updated the public category test to open the filter panel on desktop too. It still checks the category count and secondary membership. Added a finder test for the three URL parameters and expected result.
+- **Checks not run:** The full browser suite stopped during setup at `supabase status`. Container pulls hit registry limits and exhausted available disk during extraction. Authenticated admin screens remain visually unverified. Lint, type checking, 73 unit tests and the production build passed. The build and separate Chromium checks used a temporary local read-only server backed by the fictional seed rows. No live database was used. Checked the finder, category panel, comparison, light and dark layouts, and widths from 320 to 1440 px.
+- **Requests** (new sorts, filters or data the design needs): Consider using the existing “Easiest to qualify” order by default after reviewing saved links and alerts. The default remains “Highest bonus”. No new fields or filters needed.
