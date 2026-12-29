@@ -89,3 +89,9 @@ Push `ui-overhaul`, then fill this in:
 - **Tests changed, and why:** Updated the public category test to open the filter panel on desktop too. It still checks the category count and secondary membership. Added a finder test for the three URL parameters and expected result.
 - **Checks not run:** The full browser suite stopped during setup at `supabase status`. Container pulls hit registry limits and exhausted available disk during extraction. Authenticated admin screens remain visually unverified. Lint, type checking, 73 unit tests and the production build passed. The build and separate Chromium checks used a temporary local read-only server backed by the fictional seed rows. No live database was used. Checked the finder, category panel, comparison, light and dark layouts, and widths from 320 to 1440 px.
 - **Requests** (new sorts, filters or data the design needs): Consider using the existing “Easiest to qualify” order by default after reviewing saved links and alerts. The default remains “Highest bonus”. No new fields or filters needed.
+
+### Homepage referral placement
+
+The homepage now reserves the first section for up to four owner-confirmed referral offers. Set `FEATURED_REFERRAL_SLUGS` to comma-separated slugs in display order and ensure each has an active referral link in Admin → Links. Confirm the referrer payout terms before adding a slug and remove it if the terms change. This is separate from the visitor's advertised bonus and from standard rankings.
+
+The section omits expired offers, offers under review and offers without an active referral link. It stays hidden when no selected offers qualify. The owner’s four selections are pending. Unit tests cover placement order, limits and exclusions.

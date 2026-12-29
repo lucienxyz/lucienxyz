@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { CompactOffers, SavedProvider } from '@/components/offer-card'
 import { JsonLd } from '@/components/ui'
-import { getActiveOffers, getArticles, getCategories } from '@/lib/data'
+import { getActiveOffers, getArticles, getCategories, getOutboundLink } from '@/lib/data'
+import { featuredReferrals } from '@/lib/featured-referrals'
 import { SITE_URL } from '@/lib/env'
 import { today } from '@/lib/format'
 import { categoriesOf, sortOffers } from '@/supabase/functions/_shared/offers.ts'
@@ -14,6 +15,7 @@ export const metadata = { alternates: { canonical: '/' } }
 
 export default async function Home() {
   const [offers, categories, articles] = await Promise.all([getActiveOffers(), getCategories(), getArticles()])
+  const featured = await featuredReferrals(offers, process.env.FEATURED_REFERRAL_SLUGS ?? '', today(), getOutboundLink)
   const checking = offers.filter((o) => categoriesOf(o).includes('personal-checking'))
   const top = sortOffers(checking.filter((o) => o.verification === 'verified').length >= 3 ? checking.filter((o) => o.verification === 'verified') : checking, 'net')
   const ending = sortOffers(offers.filter((o) => o.expires_on && o.expires_on >= today()), 'expiring').slice(0, 5)
@@ -21,6 +23,15 @@ export default async function Home() {
   return (
     <SavedProvider>
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Bonus Index', url: SITE_URL, potentialAction: { '@type': 'SearchAction', target: `${SITE_URL}/offers?q={search_term_string}`, 'query-input': 'required name=search_term_string' } }} />
+      {featured.length > 0 && (
+        <section aria-labelledby="featured-title" className="wrap py-7 sm:py-10">
+          <h2 id="featured-title" className="text-2xl sm:text-3xl">Featured referral offers</h2>
+          <p className="mt-2 mb-5 text-sm text-muted">
+            We feature these offers because we may earn a referral bonus if you qualify. <Link className="link" href="/disclosures">How we earn</Link>
+          </p>
+          <CompactOffers offers={featured} />
+        </section>
+      )}
       <section className="index-hero">
         <IndexArt />
         <div className="wrap relative">
