@@ -94,4 +94,7 @@ Push `ui-overhaul`, then fill this in:
 
 The homepage now reserves the first section for up to four owner-confirmed referral offers. Set `FEATURED_REFERRAL_SLUGS` to comma-separated slugs in display order and ensure each has an active referral link in Admin → Links. Confirm the referrer payout terms before adding a slug and remove it if the terms change. This is separate from the visitor's advertised bonus and from standard rankings.
 
-The section omits expired offers, offers under review and offers without an active referral link. It stays hidden when no selected offers qualify. The owner’s four selections are pending. Unit tests cover placement order, limits and exclusions.
+The section omits expired offers, offers under review and offers without an active referral link. It stays hidden when no selected offers qualify. The requested order is Kraken, eToro, Krak, then Cash App. Activation is pending offer matching. Unit tests cover placement order, limits and exclusions.
+
+
+The supplied Kraken invite did not confirm the fixed $20 reward. The eToro referral needs confirmation that the first-deposit promotion applies. Krak needs a referral invite and its own offer record. The Cash App invitation advertises $5 each, while the existing listing advertises $10. Keep the existing listings and redirects intact until matching terms are available.
