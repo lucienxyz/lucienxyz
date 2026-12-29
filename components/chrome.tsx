@@ -39,7 +39,7 @@ export function Header() {
     <header className="sticky top-0 z-30 border-b border-rule bg-paper/95 backdrop-blur">
       <a href="#main" className="btn btn-primary absolute top-2 left-2 z-50 -translate-y-20 focus:translate-y-0">Skip to content</a>
       <div className="wrap flex h-16 items-center gap-2">
-        <Link href="/" aria-label="ChurnLedger home" className="mr-auto md:mr-6"><Logo /></Link>
+        <Link href="/" aria-label={path === '/' || path === '/offers' || path.startsWith('/offers/') ? 'Bonus Index home' : 'ChurnLedger home'} className="mr-auto md:mr-6"><Logo /></Link>
         <nav aria-label="Main" className="mr-auto hidden items-center gap-1 md:flex">
           {NAV.map((n) => {
             const on = path.startsWith(n.href)

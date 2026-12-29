@@ -140,3 +140,45 @@ export function OfferTable({ offers }: { offers: Offer[] }) {
     </div>
   )
 }
+
+function CompactOffer({ offer: o }: { offer: Offer }) {
+  const net = estimateNet(o)
+  const tasks = [
+    o.direct_deposit_required && (o.direct_deposit_amount ? `${money(o.direct_deposit_amount)} direct deposit` : 'Direct deposit'),
+    o.required_balance && `Hold ${money(o.required_balance)}${o.balance_hold_days ? ' for ' + o.balance_hold_days + ' days' : ''}`,
+    o.spend_amount && `Spend ${money(o.spend_amount)}`,
+    o.required_transactions && `${o.required_transactions} transactions`,
+  ].filter(Boolean)
+  if (!tasks.length && o.min_opening_deposit) tasks.push(`Open with ${money(o.min_opening_deposit)}`)
+  return (
+    <article className="index-row relative text-sm">
+      <div className="flex items-center gap-3">
+        <Monogram name={o.institution_name} color={o.brand_color} logo={o.logo_url} />
+        <div>
+          <p className="text-xs text-muted">{o.institution_name}</p>
+          <h3 className="my-1 text-[15px]"><Link href={`/offers/${o.slug}`} className="after:absolute after:inset-0 hover:underline">{o.name}</Link></h3>
+          <div className="flex flex-wrap items-center gap-1 text-xs">
+            <span className={o.verification === 'verified' ? 'text-brand' : 'text-warn'}>{verified(o)}</span>
+            <AccessTag offer={o} />{o.sponsored && <span className="tag tag-warn">Sponsored</span>}
+          </div>
+        </div>
+      </div>
+      <div className="reward">
+        <p className="figure text-xl font-bold"><BonusFigure offer={o} /></p>
+        {net && <p className="text-xs text-muted">{feesKnown(o) ? 'Est. net' : 'Before fees'} {money(Math.round(net.net))}</p>}
+      </div>
+      <div>{tasks.join(' · ') || 'See terms'}{o.qualification_days ? <span className="block text-xs text-muted">Within {o.qualification_days} days</span> : null}</div>
+      <div><Expiry date={o.expires_on} /></div>
+      <div className="row-actions relative flex"><SaveButton id={o.id} name={o.name} /><CompareButton id={o.id} name={o.name} /></div>
+    </article>
+  )
+}
+
+export function CompactOffers({ offers, grid = false }: { offers: Offer[]; grid?: boolean }) {
+  return (
+    <div className={grid ? 'index-grid grid gap-4 sm:grid-cols-2 xl:grid-cols-3' : 'index-list'}>
+      {!grid && <div className="index-head" aria-hidden="true"><span>Institution &amp; offer</span><span>Bonus</span><span>Requirements</span><span>Deadline</span></div>}
+      {offers.map(o => <CompactOffer key={o.id} offer={o} />)}
+    </div>
+  )
+}

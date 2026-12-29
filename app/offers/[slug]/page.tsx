@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Experiences, OfferActions, OpenAccount, ReportButton } from '@/components/offer-actions'
-import { AccessTag, BonusFigure, EffortTag, Expiry, OfferCard, SavedProvider } from '@/components/offer-card'
+import { AccessTag, BonusFigure, EffortTag, Expiry, CompactOffers, SavedProvider } from '@/components/offer-card'
 import { Crumbs, FactList, JsonLd, Monogram, Notice, StatusKey } from '@/components/ui'
 import { getActiveOffers, getExperiences, getOffer, getOfferHistory, getOutboundLink } from '@/lib/data'
 import { SITE_URL } from '@/lib/env'
@@ -53,17 +53,18 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
         { '@type': 'BreadcrumbList', itemListElement: [['Offers', '/offers'], [o.category_name, `/category/${o.category_id}`], [o.name, `/offers/${o.slug}`]].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE_URL + path })) },
         { '@type': 'WebPage', name: headline(o), url: `${SITE_URL}/offers/${o.slug}`, dateModified: o.updated_at, about: { '@type': o.category_id.includes('checking') || o.category_id.includes('savings') ? 'BankAccount' : 'FinancialProduct', name: o.name, provider: { '@type': 'Organization', name: o.institution_name }, ...(o.monthly_fee !== null ? { feesAndCommissionsSpecification: `Monthly fee: ${money(o.monthly_fee)}` } : {}) } },
       ] }} />
-      <div className="wrap">
+      <div className="wrap index-detail">
         <Crumbs items={[['Offers', '/offers'], [o.category_name, `/category/${o.category_id}`], [o.institution_name]]} />
         {ended && <div className="mb-5"><Notice tone="bad">This offer has ended. The details below are kept for reference.</Notice></div>}
         <header className="flex items-start gap-4">
           <Monogram name={o.institution_name} color={o.brand_color} logo={o.logo_url} size={52} />
           <div><Link href={`/institutions/${o.institution_slug}`} className="text-muted hover:underline">{o.institution_name}</Link><h1 className="text-2xl sm:text-3xl">{o.name}</h1>
-            <div className="mt-2 flex flex-wrap gap-1.5"><Expiry date={o.expires_on} /><EffortTag offer={o} />{where && <span className="tag tag-plain">{where}</span>}<AccessTag offer={o} />{moved && <span className={`tag ${Number(moved.new_value) > Number(moved.old_value) ? 'tag-ok' : 'tag-plain'}`}>{Number(moved.new_value) > Number(moved.old_value) ? 'Raised' : 'Lowered'} from {bonusText({ ...o, bonus_amount: Number(moved.old_value), bonus_is_up_to: false })}</span>}{o.sponsored && <span className="tag tag-warn">Sponsored by {o.sponsored}</span>}</div></div>
+            <div className="mt-2 flex flex-wrap gap-1.5"><span className={o.verification === 'verified' ? 'tag tag-ok' : 'tag tag-warn'}>{o.verification === 'verified' ? 'Verified' : reportedOnly(o) ? 'Reported' : 'Partly verified'} {shortDate(o.last_verified_at)}</span><Expiry date={o.expires_on} /><EffortTag offer={o} />{where && <span className="tag tag-plain">{where}</span>}<AccessTag offer={o} />{moved && <span className={`tag ${Number(moved.new_value) > Number(moved.old_value) ? 'tag-ok' : 'tag-plain'}`}>{Number(moved.new_value) > Number(moved.old_value) ? 'Raised' : 'Lowered'} from {bonusText({ ...o, bonus_amount: Number(moved.old_value), bonus_is_up_to: false })}</span>}{o.sponsored && <span className="tag tag-warn">Sponsored by {o.sponsored}</span>}</div></div>
         </header>
 
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
-          <aside className="card p-5 shadow-lift lg:sticky lg:top-20 lg:order-2">
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_23rem]">
+          <aside className="card value-panel p-5 shadow-lift lg:sticky lg:top-20 lg:order-2">
+            <p className="text-sm font-semibold text-muted">Advertised bonus</p>
             <p className="figure text-4xl font-bold text-brand"><BonusFigure offer={o} /></p>
             {o.bonus_type !== 'cash' && o.bonus_cash_value !== null && <p className="text-sm text-muted">Valued at about {money(o.bonus_cash_value)}</p>}
             {net && (
@@ -71,7 +72,7 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
                 <div className="line"><dt>Bonus value</dt><dd>{money(net.value)}</dd></div>
                 <div className="line"><dt>Fees, {net.months} mo, not waived</dt><dd>−{money(net.fees)}</dd></div>
                 <div className="line"><dt>Interest missed at 4%</dt><dd>−{money(net.opportunity)}</dd></div>
-                <div className="mt-2 flex items-baseline justify-between border-t border-ink pt-2"><dt className="font-semibold">Estimated net</dt><dd className="total figure text-xl font-bold">{money(net.net)}</dd></div>
+                <div className="mt-2 flex items-baseline justify-between border-t border-ink pt-2"><dt className="font-semibold">{feesKnown(o) ? 'Estimated net' : 'Before fees'}</dt><dd className="total figure text-xl font-bold">{money(net.net)}</dd></div>
                 {yearly !== null && <div className="line mt-1"><dt>Yearly return on money held</dt><dd>{yearly.toLocaleString('en-US')}%</dd></div>}
               </dl>
             )}
@@ -79,11 +80,17 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
             <div className="mt-4 grid gap-2">
               {!ended && <OpenAccount slug={o.slug} id={o.id} affiliate={!!link} label="Open account" />}
               {link && <p className="text-[0.8125rem] text-muted">We may earn a commission if you use this link. It does not affect rankings. <Link href="/disclosures" className="link">Disclosure</Link></p>}
-              <OfferActions id={o.id} slug={o.slug} name={o.name} />
             </div>
           </aside>
 
           <div className="min-w-0 space-y-6 lg:order-1">
+            <section className={panel}>
+              <h2>Qualification checklist</h2>
+              <p className="mt-2 text-sm text-muted">{o.expires_on ? `Open by ${shortDate(o.expires_on)}` : 'Opening deadline unknown'}{o.payout_days !== null && ` · Payout about ${o.payout_days} days after qualifying`}</p>
+              {steps.length ? <ol className="steps mt-5">{steps.map((s, i) => <li key={s.label} className="flex gap-3"><span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand">{i + 1}</span><span>{s.label}{o.qualification_days && s.kind !== 'other' ? `, within ${o.qualification_days} days` : ''}</span></li>)}</ol>
+                : <p className="mt-3 text-muted">We could not confirm the exact steps. Read the official terms before you open the account.</p>}
+              <div className="mt-4"><OfferActions id={o.id} slug={o.slug} name={o.name} /></div>
+            </section>
             <section className={panel}>
               <h2>Overview</h2>
               {o.summary && <p className="mt-3 text-[1.0625rem]">{o.summary}</p>}
@@ -94,9 +101,7 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
               <div className="mt-5 border-t border-rule pt-4"><StatusKey /></div>
             </section>
             <section className={panel}>
-              <h2>Qualification checklist</h2>
-              {steps.length ? <ol className="mt-4 space-y-3">{steps.map((s, i) => <li key={s.label} className="flex gap-3"><span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand">{i + 1}</span><span>{s.label}{o.qualification_days && s.kind !== 'other' ? `, within ${o.qualification_days} days` : ''}</span></li>)}</ol>
-                : <p className="mt-3 text-muted">We could not confirm the exact steps. Read the official terms before you open the account.</p>}
+              <h2>Requirements</h2>
               <div className="mt-4 border-t border-rule"><FactList facts={requirementFacts(o)} /></div>
             </section>
             <section className={panel}><h2 className="mb-2">Who can get it</h2><FactList facts={eligibilityFacts(o)} /><p className="mt-3 text-sm text-muted">The institution decides who qualifies. Meeting these points does not guarantee approval.</p></section>
@@ -129,7 +134,7 @@ export default async function Page({ params }: PageProps<'/offers/[slug]'>) {
             <div className={panel}><Experiences offerId={o.id} items={experiences} /></div>
           </div>
         </div>
-        {related.length > 0 && <section className="mt-12"><h2 className="mb-4">Related offers</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{related.map((r) => <OfferCard key={r.id} offer={r} />)}</div></section>}
+        {related.length > 0 && <section className="mt-12"><h2 className="mb-4">Related offers</h2><CompactOffers offers={related} /></section>}
       </div>
     </SavedProvider>
   )

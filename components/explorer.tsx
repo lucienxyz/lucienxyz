@@ -11,7 +11,7 @@ import {
   categoriesOf, matchOffer, REWARDS,
   applyFilters, countActive, EMPTY_FILTERS, parseFilters, serializeFilters, SORTS, type OfferFilters, type SortKey,
 } from '@/supabase/functions/_shared/offers.ts'
-import { OfferCard, OfferTable, SavedProvider } from './offer-card'
+import { CompactOffers, SavedProvider } from './offer-card'
 import { Empty } from './ui'
 
 const PAGE = 24
@@ -20,7 +20,7 @@ const FLAGS = [
   ['noHardPull', 'No hard credit inquiry'], ['online', 'Opens online'], ['nationwide', 'Nationwide'], ['openToAll', 'No invitation needed'],
 ] as const
 
-function Panel({ f, set, categories, counts }: { f: OfferFilters; set: (p: Partial<OfferFilters>) => void; categories: Category[]; counts: Map<string, number> }) {
+function Panel({ quick = false, f, set, categories, counts }: { quick?: boolean; f: OfferFilters; set: (p: Partial<OfferFilters>) => void; categories: Category[]; counts: Map<string, number> }) {
   const group = useId()
   const number = (key: 'minBonus' | 'maxDeposit' | 'maxDays', label: string, options: [number, string][]) => (
     <label className="block"><span className="label">{label}</span>
@@ -31,14 +31,33 @@ function Panel({ f, set, categories, counts }: { f: OfferFilters; set: (p: Parti
       </select>
     </label>
   )
-  return (
-    <div className="space-y-6">
+  const state = (
       <label className="block"><span className="label">Your state</span>
         <select className="field" value={f.state} onChange={(e) => set({ state: e.target.value })}>
           <option value="">Any state</option>
           {Object.entries(STATES).map(([c, n]) => <option key={c} value={c}>{n}</option>)}
         </select>
       </label>
+  )
+  const budget = number('maxDeposit', 'Money available', [[0, '$0'], [100, '$100'], [1000, '$1,000'], [5000, '$5,000'], [15000, '$15,000'], [50000, '$50,000']])
+  if (quick) return (
+    <div className="mb-4 hidden grid-cols-3 gap-4 lg:grid">
+      {state}
+      <label><span className="label">Account type</span>
+        <select className="field" value={f.categories.length > 1 ? 'multiple' : f.categories[0] ?? ''}
+          onChange={e => set({ categories: e.target.value ? [e.target.value] : [] })}>
+          <option value="">All accounts</option>
+          {f.categories.length > 1 && <option value="multiple" disabled>Multiple types</option>}
+          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
+      {budget}
+    </div>
+  )
+  return (
+    <div className="space-y-6">
+      {state}
+      {budget}
       <fieldset><legend className="label">Must have</legend>
         {FLAGS.map(([key, label]) => (
           <label key={key} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm">
@@ -73,7 +92,6 @@ function Panel({ f, set, categories, counts }: { f: OfferFilters; set: (p: Parti
         ))}
       </fieldset>
       {number('minBonus', 'Bonus of at least', [[100, '$100'], [200, '$200'], [300, '$300'], [500, '$500'], [1000, '$1,000']])}
-      {number('maxDeposit', 'Money needed, up to', [[0, '$0'], [100, '$100'], [1000, '$1,000'], [5000, '$5,000'], [15000, '$15,000'], [50000, '$50,000']])}
       {number('maxDays', 'Qualify within', [[30, '30 days'], [60, '60 days'], [90, '90 days'], [120, '120 days'], [180, '180 days']])}
     </div>
   )
@@ -101,7 +119,7 @@ function SaveSearch({ f }: { f: OfferFilters }) {
 
 export function Explorer({ offers, categories, initial }: { offers: Offer[]; categories: Category[]; initial: string }) {
   const [f, setF] = useState(() => parseFilters(new URLSearchParams(initial)))
-  const [view, setView] = useState<'grid' | 'list'>(() => new URLSearchParams(initial).get('view') === 'list' ? 'list' : 'grid')
+  const [view, setView] = useState<'grid' | 'list'>(() => new URLSearchParams(initial).get('view') === 'grid' ? 'grid' : 'list')
   const [shown, setShown] = useState(PAGE)
   const sheet = useRef<HTMLDialogElement>(null)
   const { matches, unconfirmed } = useMemo(() => applyFilters(offers, f), [offers, f])
@@ -120,7 +138,7 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
 
   useEffect(() => {
     const qs = new URLSearchParams(serializeFilters(f))
-    if (view === 'list') qs.set('view', 'list')
+    if (view === 'grid') qs.set('view', 'grid')
     const url = qs.size ? `${location.pathname}?${qs}` : location.pathname
     if (url !== location.pathname + location.search) history.replaceState(history.state, '', url)
   }, [f, view])
@@ -143,31 +161,31 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
     ...(f.maxDays !== null ? [[`Within ${f.maxDays} days`, { maxDays: null }] as [string, Partial<OfferFilters>]] : []),
   ]
   const clear = () => set({ ...EMPTY_FILTERS, sort: f.sort })
-  const render = (items: Offer[]) => view === 'list'
-    ? <><div className="hidden sm:block"><OfferTable offers={items} /></div><div className="grid gap-4 sm:hidden">{items.map((o) => <OfferCard key={o.id} offer={o} />)}</div></>
-    : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((o) => <OfferCard key={o.id} offer={o} />)}</div>
+  const render = (items: Offer[]) => <CompactOffers offers={items} grid={view === 'grid'} />
 
   return (
     <SavedProvider>
-      <div className="grid gap-8 lg:grid-cols-[15rem_1fr]">
-        <aside aria-label="Filters" className="hidden lg:block"><Panel f={f} set={set} categories={categories} counts={counts} /></aside>
+      <div>
         <section aria-label="Results" className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="relative min-w-0 flex-1 basis-full sm:basis-64">
-              <span className="sr-only">Search by bank or offer</span>
-              <Search size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
-              <input type="search" className="field pl-10" placeholder="Search by bank or offer" value={f.q} onChange={(e) => set({ q: e.target.value })} />
-            </label>
-            <button type="button" className="btn flex-1 sm:flex-none lg:hidden" onClick={() => sheet.current?.showModal()}><SlidersHorizontal size={17} />Filters{active > 0 && ` (${active})`}</button>
-            <label className="flex-1 sm:flex-none"><span className="sr-only">Sort by</span>
-              <select className="field font-semibold" value={f.sort} onChange={(e) => set({ sort: e.target.value as SortKey })}>
-                {Object.entries(SORTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
-            </label>
-            <div className="hidden rounded-md border border-edge sm:flex" role="group" aria-label="Layout">
-              {([['grid', LayoutGrid, 'Grid view'], ['list', Rows3, 'List view']] as const).map(([v, Icon, l]) => (
-                <button key={v} type="button" aria-label={l} aria-pressed={view === v} onClick={() => setView(v)} className="grid size-10.5 place-items-center text-muted aria-pressed:bg-sunken aria-pressed:text-ink"><Icon size={18} /></button>
-              ))}
+          <div className="card p-3 sm:p-5">
+            <Panel quick f={f} set={set} categories={categories} counts={counts} />
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative min-w-0 flex-1 basis-full sm:basis-64">
+                <span className="sr-only">Search by bank or offer</span>
+                <Search size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+                <input type="search" className="field pl-10" placeholder="Search by bank or offer" value={f.q} onChange={(e) => set({ q: e.target.value })} />
+              </label>
+              <button type="button" className="btn shrink-0 max-sm:px-3" onClick={() => sheet.current?.showModal()}><SlidersHorizontal size={17} /><span className="hidden lg:inline">More filters</span><span className="lg:hidden">Filters</span>{active > 0 && ` (${active})`}</button>
+              <label className="min-w-0 flex-1 sm:flex-none"><span className="sr-only">Sort by</span>
+                <select className="field font-semibold max-sm:px-1 max-sm:text-sm" value={f.sort} onChange={(e) => set({ sort: e.target.value as SortKey })}>
+                  {Object.entries(SORTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </label>
+              <div className="hidden rounded-md border border-edge sm:flex" role="group" aria-label="Layout">
+                {([['grid', LayoutGrid, 'Grid view'], ['list', Rows3, 'List view']] as const).map(([v, Icon, l]) => (
+                  <button key={v} type="button" aria-label={l} aria-pressed={view === v} onClick={() => setView(v)} className="grid size-10.5 place-items-center text-muted aria-pressed:bg-sunken aria-pressed:text-ink"><Icon size={18} /></button>
+                ))}
+              </div>
             </div>
           </div>
           <div className="my-4 flex flex-wrap items-center gap-2">
@@ -210,7 +228,7 @@ export function Explorer({ offers, categories, initial }: { offers: Offer[]; cat
         </section>
       </div>
       <dialog ref={sheet} aria-label="Filters" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}
-        className="m-0 mt-auto max-h-[88dvh] w-full max-w-none rounded-t-2xl bg-card text-ink backdrop:bg-black/50 lg:hidden sm:ml-auto sm:h-dvh sm:max-h-none sm:w-96 sm:rounded-none">
+        className="m-0 mt-auto max-h-[88dvh] w-full max-w-none rounded-t-2xl bg-card text-ink backdrop:bg-black/50 sm:ml-auto sm:h-dvh sm:max-h-none sm:w-96 sm:rounded-none">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-rule bg-card px-4 py-2">
           <h2 className="text-lg sm:text-lg">Filters</h2><button type="button" className="icon-btn" aria-label="Close filters" onClick={() => sheet.current?.close()}><X size={20} /></button>
         </div>

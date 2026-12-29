@@ -13,6 +13,6 @@ export function Mark({ className = 'size-8' }: { className?: string }) {
 export const Logo = () => (
   <span className="flex items-center gap-2.5">
     <Mark />
-    <span className="font-display text-lg font-bold tracking-tight">ChurnLedger</span>
+    <span className="font-display text-lg font-bold tracking-tight"><span className="old-name">ChurnLedger</span><span className="index-name hidden">Bonus Index</span></span>
   </span>
 )

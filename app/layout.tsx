@@ -54,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </nav>
             ))}
             <p className="text-[0.8125rem] text-muted sm:col-span-2 lg:col-span-4">
-              ChurnLedger is an independent directory and tracking tool. It is not a bank, broker or adviser, and is not affiliated with the institutions listed. Offers change without notice, so confirm the terms with the institution before you apply. Nothing here is financial, tax or legal advice.
+              <span className="old-name">ChurnLedger</span><span className="index-name hidden">Bonus Index</span> is an independent directory and tracking tool. It is not a bank, broker or adviser, and is not affiliated with the institutions listed. Offers change without notice, so confirm the terms with the institution before you apply. Nothing here is financial, tax or legal advice.
             </p>
           </div>
         </footer>

@@ -20,7 +20,7 @@ export function OpenAccount({ slug, id, label, affiliate }: { slug: string; id: 
 
 export function OfferActions({ id, slug, name }: { id: string; slug: string; name: string }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-2 sm:grid-cols-[1fr_1.6fr]">
       <Link href={`/dashboard/new?offer=${slug}`} className="btn w-full" prefetch={false}><NotebookPen size={18} />Start tracking</Link>
       <div className="grid grid-cols-2 gap-2"><SaveButton id={id} name={name} full /><CompareButton id={id} name={name} full /></div>
     </div>
