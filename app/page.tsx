@@ -23,15 +23,6 @@ export default async function Home() {
   return (
     <SavedProvider>
       <JsonLd data={{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Bonus Index', url: SITE_URL, potentialAction: { '@type': 'SearchAction', target: `${SITE_URL}/offers?q={search_term_string}`, 'query-input': 'required name=search_term_string' } }} />
-      {featured.length > 0 && (
-        <section aria-labelledby="featured-title" className="wrap py-7 sm:py-10">
-          <h2 id="featured-title" className="text-2xl sm:text-3xl">Featured referral offers</h2>
-          <p className="mt-2 mb-5 text-sm text-muted">
-            We feature these offers because we may earn a referral bonus if you qualify. <Link className="link" href="/disclosures">How we earn</Link>
-          </p>
-          <CompactOffers offers={featured} />
-        </section>
-      )}
       <section className="index-hero">
         <IndexArt />
         <div className="wrap relative">
@@ -55,6 +46,15 @@ export default async function Home() {
           </form>
         </div>
       </section>
+      {featured.length > 0 && (
+        <section aria-labelledby="featured-title" className="wrap pt-9">
+          <h2 id="featured-title" className="text-2xl sm:text-3xl">Featured referral offers</h2>
+          <p className="mt-2 mb-5 text-sm text-muted">
+            We feature these offers because we may earn a referral bonus if you qualify. <Link className="link" href="/disclosures">How we earn</Link>
+          </p>
+          <CompactOffers offers={featured} />
+        </section>
+      )}
       <section className="wrap pt-9">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2>Top checking bonuses</h2>

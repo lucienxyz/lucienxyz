@@ -92,7 +92,7 @@ Push `ui-overhaul`, then fill this in:
 
 ### Homepage referral placement
 
-The homepage now reserves the first section for up to four owner-confirmed referral offers. Set `FEATURED_REFERRAL_SLUGS` to comma-separated slugs in display order and ensure each has an active referral link in Admin → Links. Confirm the referrer payout terms before adding a slug and remove it if the terms change. This is separate from the visitor's advertised bonus and from standard rankings.
+The homepage now reserves the section directly below the bonus finder for up to four owner-confirmed referral offers. Set `FEATURED_REFERRAL_SLUGS` to comma-separated slugs in display order and ensure each has an active referral link in Admin → Links. Confirm the referrer payout terms before adding a slug and remove it if the terms change. This is separate from the visitor's advertised bonus and from standard rankings.
 
 The section omits expired offers, offers under review and offers without an active referral link. It stays hidden when no selected offers qualify. The requested order is Kraken, eToro, Krak, then Cash App. Activation is pending offer matching. Unit tests cover placement order, limits and exclusions.
 
